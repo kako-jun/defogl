@@ -27,8 +27,12 @@ export function Softness(props: { app: AppStore }) {
     step()
   }
   onCleanup(() => cancelAnimationFrame(frame))
-  const write = (input: HTMLInputElement) =>
+  // 値が動いていないのに書かない(触っただけで仮置きの `~` を外さない)
+  const write = (input: HTMLInputElement) => {
+    const now = at()
+    if (now !== undefined && Math.round(now * 100) === Number(input.value)) return
     props.app.decide('feel', writeScale([{ ...axis, at: Number(input.value) / 100 }]))
+  }
   return (
     <div class="softness">
       <p class="note">さわってみて、ちょうどいい やわらかさに しよう</p>
@@ -46,10 +50,7 @@ export function Softness(props: { app: AppStore }) {
           value={at() === undefined ? 50 : Math.round(at()! * 100)}
           onPointerDown={() => props.app.startStroke()}
           onInput={(e) => write(e.currentTarget)}
-          onPointerUp={(e) => {
-            write(e.currentTarget)
-            props.app.endStroke()
-          }}
+          onPointerUp={() => props.app.endStroke()}
           onPointerCancel={() => props.app.endStroke()}
         />
         <span>{axis.right}</span>

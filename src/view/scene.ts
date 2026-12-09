@@ -5,8 +5,8 @@ import { SHELF, SPOT_COUNT, reading, shelfItem, type ItemId, type Reading } from
 import type { Doc } from '../lang/types'
 import { remaining, rulesOf, type Action, type Friend, type Game } from '../play/game'
 import {
-  COUNT_RECT, END_CENTER, END_PANEL, HAND_RECT, HERO, HERO_RECT, LABEL_SPOT, LOOK_RECT, MOTION_RECT, NAME_RECT,
-  PLACES, SPOTS, TIME_RECT, center, type Rect,
+  COUNT_RECT, DELEGATE_AT, END_CENTER, END_PANEL, HAND_RECT, HERO, HERO_MARK_PRESS, HERO_RECT, HOW_PRESS, LABEL_SPOT,
+  LOOK_RECT, MOTION_RECT, NAME_PRESS, NAME_RECT, PLACES, SPOTS, TIME_RECT, center, type Rect,
 } from './layout'
 import { seeded, shuffled } from './random'
 
@@ -165,7 +165,12 @@ export function buildScene(doc: Doc, options: SceneOptions): Scene {
   const draws: Draw[] = []
   const regions: Region[] = []
   const read = Object.fromEntries(SHELF.map((s) => [s.id, reading(doc, s.id)])) as Record<ItemId, Reading>
-  const { who, where, count, look, motion, feel, name, how, then } = read
+  const { who, where, count, look, motion, feel, name, then } = read
+  /** おまかせ: 項目名と「おまかせ」の文字札だけ */
+  const delegated = (item: ItemId) => {
+    const r = read[item]
+    return r.state !== 'delegate' ? '' : `${shelfItem(item).label}: おまかせ${r.provisional ? '（かり）' : ''}`
+  }
   const labels = game ? [] : labelled(doc)
   const lookId = lookOf(look)
   const motionAt = motion.state === 'value' ? motion.at : undefined
@@ -207,7 +212,7 @@ export function buildScene(doc: Doc, options: SceneOptions): Scene {
   {
     const { x } = center(LABEL_SPOT)
     if (labels.includes('where')) ask('where', grow(LABEL_SPOT, -6, 0), x, LABEL_SPOT.y + LABEL_SPOT.h / 2 + 8)
-    if (where.state === 'delegate') label('where', x, center(LABEL_SPOT).y, 'どこに: おまかせ')
+    if (where.state === 'delegate') label('where', x, center(LABEL_SPOT).y, delegated('where'))
     if (where.state === 'value' && where.provisional) {
       draws.push({ type: 'dashed', item: 'where', rect: grow(LABEL_SPOT, -14, -2), outline: 'ellipse' })
       draws.push({ type: 'label', item: 'where', x, y: LABEL_SPOT.y + LABEL_SPOT.h, text: 'かり', small: true })
@@ -265,16 +270,22 @@ export function buildScene(doc: Doc, options: SceneOptions): Scene {
         }
       }
     } else if (who.state === 'delegate') {
-      label('who', HERO.x, HERO.y, '誰が: おまかせ')
+      label('who', HERO.x, HERO.y, delegated('who'))
     }
     if (who.state !== 'null') regions.push({ item: 'who', rect: HERO_RECT })
     if (labels.includes('who')) ask('who', grow(HERO_RECT, -4, -4), HERO.x, HERO.y + 78)
     // 主役に現れる仮置き(誰が・見た目・動き・どうなる・さわりごこち)は、まとめて1つの印にする
-    const marked = (['who', 'look', 'motion', 'then', 'feel'] as const).find((id) => {
+    // 誰がが未定でも、見た目の仮置きは もやの色に現れるので印を付ける
+    const shownOnHero: ItemId[] =
+      who.state === 'value' ? ['who', 'look', 'motion', 'then', 'feel'] : who.state === 'undefined' ? ['look'] : []
+    const marked = shownOnHero.find((id) => {
       const r = read[id]
       return r.state === 'value' && r.provisional
     })
-    if (marked && who.state === 'value') provisional(marked, grow(HERO_RECT, -12, -8), 'ellipse', HERO.x, HERO_RECT.y + 4)
+    if (marked) {
+      provisional(marked, grow(HERO_RECT, -12, -8), 'ellipse', HERO.x, HERO_RECT.y + 4)
+      if (marked !== 'who') regions.push({ item: marked, rect: HERO_MARK_PRESS })
+    }
 
     // 見た目と動きの札は、主役の左右に出す
     if (labels.includes('look') || labels.includes('motion')) {
@@ -286,6 +297,7 @@ export function buildScene(doc: Doc, options: SceneOptions): Scene {
       if (!labels.includes(id)) continue
       const { x: lx, y: ly } = center(rect)
       label(id, lx, ly, `${shelfItem(id).label}？`)
+      if (unknown(read[id])) draws.push({ type: 'label', item: id, x: lx, y: ly + 36, text: 'わからない', small: true })
       regions.push({ item: id, rect })
     }
     if (look.state === 'value' && !look.choice) {
@@ -296,9 +308,14 @@ export function buildScene(doc: Doc, options: SceneOptions): Scene {
     const action = rulesOf(doc).how
     if (action) {
       draws.push({ type: 'hand', item: 'how', ...center(HAND_RECT), action, beat: (still ? 0 : time) % 2 })
-      if (how.state === 'value' && how.provisional) {
-        draws.push({ type: 'label', item: 'how', x: HAND_RECT.x + HAND_RECT.w, y: HAND_RECT.y, text: 'かり', small: true })
-      }
+      provisional('how', HAND_RECT, 'ellipse', HAND_RECT.x + HAND_RECT.w, HAND_RECT.y + 12)
+      regions.push({ item: 'how', rect: HOW_PRESS })
+    }
+    for (const id of ['look', 'motion', 'feel', 'how', 'then'] as const) {
+      if (read[id].state !== 'delegate') continue
+      const { x: lx, y: ly } = DELEGATE_AT[id]
+      label(id, lx, ly, delegated(id))
+      regions.push({ item: id, rect: { x: lx - 90, y: ly - 46, w: 180, h: 92 } })
     }
   }
 
@@ -311,7 +328,7 @@ export function buildScene(doc: Doc, options: SceneOptions): Scene {
       draws.push({ type: 'text', item: 'count', rect: { ...COUNT_RECT, h: 58 }, text: 'のこり ？', size: 34 })
       if (!game) ask('count', COUNT_RECT, middle.x, COUNT_RECT.y + 76, 'pill', 40)
     } else if (count.state === 'delegate') {
-      label('count', middle.x, middle.y, '何びき: おまかせ')
+      label('count', middle.x, middle.y, delegated('count'))
     } else {
       const text = count.count ? `のこり ${game ? remaining(game) : count.count}` : count.text
       draws.push({ type: 'hud', item: 'count', rect: { ...COUNT_RECT, h: 62 }, text })
@@ -323,11 +340,18 @@ export function buildScene(doc: Doc, options: SceneOptions): Scene {
   if (name.state === 'value') {
     draws.push({ type: 'tag', item: 'name', ...center(NAME_RECT), w: NAME_RECT.w, text: name.text })
     provisional('name', NAME_RECT, 'pill', NAME_RECT.x - 30, center(NAME_RECT).y)
+    regions.push({ item: 'name', rect: NAME_PRESS })
+  } else if (name.state === 'delegate') {
+    label('name', DELEGATE_AT.name.x, DELEGATE_AT.name.y, delegated('name'))
+    regions.push({ item: 'name', rect: NAME_PRESS })
   }
 
   // 時間せいげんの時計(右上)
   const clock = read.time
-  if (clock.state === 'value') {
+  if (clock.state === 'delegate') {
+    label('time', DELEGATE_AT.time.x, DELEGATE_AT.time.y, delegated('time'))
+    regions.push({ item: 'time', rect: TIME_RECT })
+  } else if (clock.state === 'value') {
     const face = { x: TIME_RECT.x + 36, y: TIME_RECT.y + 6, w: 80, h: 80 }
     regions.push({ item: 'time', rect: TIME_RECT })
     let text = clock.text
@@ -389,6 +413,16 @@ function friendDraws(doc: Doc, game: Game, time: number, fogPhase: number): Draw
   const draw = (at: Parameters<typeof characterDraws>[2], front: boolean) =>
     out.push(...characterDraws(who, look, at, fogPhase).map((d) => ({ ...d, front })))
   const wobble = (f: Friend) => squash(softness, f.touchedAt === null ? -1 : time - f.touchedAt)
+  /** その子の見え方に仮置きが混ざっていれば、縞と「かり」を残す */
+  const mark = (ids: ItemId[], x: number, y: number, front: boolean) => {
+    const item = ids.find((id) => {
+      const r = reading(doc, id)
+      return r.state === 'value' && r.provisional
+    })
+    if (!item) return
+    out.push({ type: 'stripes', item, rect: { x: x - 32, y: y - 32, w: 64, h: 64 }, outline: 'ellipse', front })
+    out.push({ type: 'label', item, x: x - 38, y: y - 28, text: 'かり', small: true, front })
+  }
 
   for (const f of game.friends) {
     const spot = SPOTS[f.spot]
@@ -399,6 +433,7 @@ function friendDraws(doc: Doc, game: Game, time: number, fogPhase: number): Draw
       const y = spot.y + (glow ? 36 : 44)
       if (glow) out.push({ type: 'glow', item: 'then', x, y, r: 44, front: true })
       draw({ x, y, r: 27, clipBottom: glow ? spot.y + spot.h - 24 : undefined, ...wobble(f) }, true)
+      mark(['who', 'look', 'then', 'feel'], x, y, true)
       if (rules.then === 'cry') {
         const text = known ? CRY[known] : who.state === 'value' ? who.text : ''
         if (text) out.push({ type: 'bubble', item: 'then', x: x + 80, y: spot.y + 18, text, front: true })
@@ -423,6 +458,7 @@ function friendDraws(doc: Doc, game: Game, time: number, fogPhase: number): Draw
       const move = wander(motionAt, time, phase)
       const peek = Math.abs(Math.sin(time * Math.PI * (0.15 + speed * 1.35) + phase)) * (10 + roam * 22)
       draw({ x: x + move.dx, y: spot.y + 74 - peek, r: 27, clipBottom: spot.y + spot.h - 6, ...wobble(f) }, false)
+      mark(['who', 'look', 'motion'], x + move.dx, spot.y + 74 - peek, false)
     }
   }
   return out

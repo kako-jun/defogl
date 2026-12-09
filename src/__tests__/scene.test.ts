@@ -3,6 +3,7 @@ import { SHELF, newSource, shelfItem, type ItemId } from '../kit/kakurenbo'
 import { parse } from '../lang/parse'
 import { addNegation, setValue } from '../lang/write'
 import { buildScene, describeScene, labelled, type Draw } from '../view/scene'
+import { act, rulesOf, startGame } from '../play/game'
 import example from '../../examples/kakureru-neko.defogl.md?raw'
 
 const options = { time: 1.25, seed: 1 }
@@ -84,6 +85,30 @@ describe('描く物の一覧', () => {
     const { draws } = scene(all([['who', 'ねこ'], ['count', '5']]))
     expect(peeking(draws)).toHaveLength(5)
     expect(draws.some((d) => d.type === 'shadows')).toBe(false)
+  })
+  it('誰がが未定でも見た目の仮置きに印。どうすると・なまえの印は押せる', () => {
+    expect(types(scene(set(newSource(), 'look', '~しろ')).draws, 'look')).toEqual(['stripes', 'dashed', 'label'])
+    const built = scene(all([['how', '~さわる'], ['name', '~たま']]))
+    expect(types(built.draws, 'how')).toEqual(expect.arrayContaining(['stripes', 'dashed', 'label']))
+    expect(built.regions.map((r) => r.item)).toEqual(expect.arrayContaining(['how', 'name']))
+  })
+  it('遊んでいる間も、仮置きから来た子には「かり」', () => {
+    const doc = parse(all([['who', '~ねこ'], ['where', 'はこ'], ['count', '1'], ['how', 'さわる'], ['then', '鳴いて出てくる']]))
+    const rules = rulesOf(doc)
+    const start = startGame(rules, 1, 0)
+    const game = act(start, rules, start.friends[0].spot, 'tap', 1)
+    const draws = buildScene(doc, { ...options, game }).draws
+    expect(types(draws, 'who')).toEqual(expect.arrayContaining(['character', 'stripes', 'label']))
+  })
+  it('わからない と おまかせ の札', () => {
+    const unsure = all([['who', 'ねこ'], ['where', 'はこ'], ['count', '1'], ['look', '? 分からない']])
+    expect(labelTexts(scene(unsure).draws)).toContain('わからない')
+    const ids = SHELF.map((s) => s.id).filter((id) => id !== 'end')
+    const built = scene(all(ids.map((id) => [id, 'おまかせ'])))
+    for (const id of ids) {
+      expect(types(built.draws, id)).toEqual(['label'])
+      expect(built.regions.some((r) => r.item === id)).toBe(true)
+    }
   })
   it('画面読み上げ向けの文章', () => {
     expect(describeScene(parse(example))).toContain('ねこ 3びき（かり）。')

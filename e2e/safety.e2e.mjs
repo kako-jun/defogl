@@ -74,6 +74,37 @@ await runChecks([
     },
   ],
   [
+    '仮置きは触っただけでは決まらない。ちがう にした言葉は入れても決まらない',
+    async ({ open }) => {
+      const page = await open()
+      const source = '# t\n## はじまり\n- 誰が: ?\n  - 違う: りゅう\n## さがしているあいだ\n- 動き: ?\n## 見つけたとき\n- さわりごこち: ~かたい→やわらかい 0.5\n'
+      await file(page).fill(source)
+      await file(page).blur()
+      await page.locator('[data-chip=feel]').click()
+      const range = page.getByRole('slider', { name: 'やわらかさ' })
+      await range.click()
+      await range.press('ArrowRight')
+      await range.press('ArrowLeft')
+      await page.waitForTimeout(100)
+      assert.equal(await stored(page), source.replace('~かたい→やわらかい 0.5', 'かたい→やわらかい 0.5'))
+      await page.getByRole('button', { name: 'もどす' }).click()
+      await page.getByRole('button', { name: 'もどす' }).click()
+      assert.equal(await stored(page), source)
+      await range.click()
+      assert.equal(await stored(page), source)
+
+      await page.locator('[data-hole=who]').click()
+      await page.getByRole('button', { name: 'じぶんのことば' }).click()
+      await page.getByRole('textbox', { name: 'じぶんのことば' }).fill('りゅう')
+      await page.getByRole('button', { name: 'いれる' }).click()
+      assert.match(await page.getByTestId('words-who').getByRole('alert').textContent(), /やっぱり/)
+      assert.equal(await stored(page), source)
+      await page.getByTestId('words-who').getByRole('button', { name: 'やっぱり' }).click()
+      await page.getByRole('button', { name: 'いれる' }).click()
+      assert.match(await stored(page), /- 誰が: りゅう/)
+    },
+  ],
+  [
     '残せないときは、どの幅でも知らせる',
     async ({ open }) => {
       for (const viewport of VIEWPORTS) {

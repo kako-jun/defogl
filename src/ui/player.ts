@@ -54,8 +54,10 @@ export function howToPlay(doc: Doc, game: Game): string {
   }
   if (rules.count === 0) return `何びき「${word('count')}」は この試作では うごかせないよ`
   if (rules.then === null) return `どうなる「${word('then')}」は この試作では うごかせないよ`
-  if (rules.how === 'tap') return 'あそびかた: かくれ場所を さわる'
-  if (rules.how === 'hold') return 'あそびかた: かくれ場所を ながく おす'
-  if (rules.how === 'stroke') return 'あそびかた: かくれ場所を なでる（おしたまま ゆびを うごかす）'
+  const how = reading(doc, 'how')
+  const mark = how.state === 'value' && how.provisional ? '（かり）' : ''
+  if (rules.how === 'tap') return `あそびかた${mark}: かくれ場所を さわる`
+  if (rules.how === 'hold') return `あそびかた${mark}: かくれ場所を ながく おす`
+  if (rules.how === 'stroke') return `あそびかた${mark}: かくれ場所を なでる（おしたまま ゆびを うごかす）`
   return `どうすると「${word('how')}」は この試作では うごかせないよ`
 }

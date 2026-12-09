@@ -61,3 +61,19 @@ export const PLACES: Record<ItemId, Rect[]> = {
 }
 
 export const center = (r: Rect) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 })
+
+/** 仮置きの印や おまかせの札を押せる所。小さい画面でも 44px 以上になる大きさ */
+export const HOW_PRESS: Rect = { x: 466, y: 444, w: 116, h: 100 }
+export const NAME_PRESS: Rect = { x: 250, y: 506, w: 240, h: 94 }
+export const HERO_MARK_PRESS: Rect = { x: 350, y: 308, w: 100, h: 94 }
+
+/** おまかせ の文字札を置く点(誰が・どこに・何びき は それぞれの場所) */
+export const DELEGATE_AT = {
+  look: { x: 590, y: 396 },
+  motion: { x: 210, y: 396 },
+  feel: { x: 190, y: 492 },
+  how: { x: 612, y: 492 },
+  then: { x: 590, y: 316 },
+  name: { x: 400, y: 570 },
+  time: { x: 680, y: 70 },
+}

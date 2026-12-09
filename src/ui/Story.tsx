@@ -20,6 +20,10 @@ function Hole(props: { app: AppStore; id: ItemId }) {
     const v = value()
     return v.state !== 'undefined' && v.provisional
   }
+  const unknown = () => {
+    const v = value()
+    return v.state === 'undefined' && v.memo === '分からない'
+  }
   return (
     <button
       type="button"
@@ -36,6 +40,9 @@ function Hole(props: { app: AppStore; id: ItemId }) {
       {text()}
       <Show when={provisional()}>
         <span class="tag">かり</span>
+      </Show>
+      <Show when={unknown()}>
+        <span class="tag">わからない</span>
       </Show>
     </button>
   )

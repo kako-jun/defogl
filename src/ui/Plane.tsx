@@ -11,8 +11,13 @@ export function Plane(props: { app: AppStore }) {
     const v = reading(props.app.doc(), 'motion')
     return v.state === 'value' ? v.at : undefined
   }
-  const write = (x: number, y: number) =>
-    props.app.decide('motion', writeScale([{ ...across, at: x }, { ...up, at: y }]))
+  const write = (x: number, y: number) => {
+    const next = writeScale([{ ...across, at: x }, { ...up, at: y }])
+    const now = at()
+    // 点が動いていないのに書かない(仮置きの `~` を外さない)
+    if (now && writeScale([{ ...across, at: now[0] }, { ...up, at: now[1] }]) === next) return
+    props.app.decide('motion', next)
+  }
   const point = (e: PointerEvent) => {
     const box = (e.currentTarget as HTMLElement).getBoundingClientRect()
     write((e.clientX - box.left) / box.width, 1 - (e.clientY - box.top) / box.height)
