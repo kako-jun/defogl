@@ -184,7 +184,8 @@ export function paintLabel(
 ) {
   const { rect, place, text } = label
   ctx.save()
-  let size = 27
+  // 右上の札は、値の絵や文字にかぶらないように小さくする
+  let size = place === 'top' ? 20 : 27
   ctx.font = `600 ${size}px ${font}`
   const max = rect.w - 16
   while (ctx.measureText(text).width + 20 > max && size > 18) {
@@ -192,9 +193,9 @@ export function paintLabel(
     ctx.font = `600 ${size}px ${font}`
   }
   const w = Math.min(max, ctx.measureText(text).width + 20)
-  const h = size + 12
+  const h = size + (place === 'top' ? 8 : 12)
   const x = place === 'top' ? rect.x + rect.w - w - 8 : rect.x + (rect.w - w) / 2
-  const y = place === 'top' ? rect.y + 8 : place === 'bottom' ? rect.y + rect.h - h - 8 : rect.y + (rect.h - h) / 2
+  const y = place === 'top' ? rect.y + 3 : place === 'bottom' ? rect.y + rect.h - h - 8 : rect.y + (rect.h - h) / 2
   ctx.fillStyle = colors.bg
   roundRect(ctx, { x, y, w, h }, 8)
   ctx.fill()

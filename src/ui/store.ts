@@ -1,16 +1,20 @@
 // 画面の状態。正本は .defogl.md の文字列(docs/prototype.md 1章)
 // 左で触る → 文字列の該当行が書き換わる → 読み直して描く、の一方向で回す
 
-import { createMemo, createSignal } from 'solid-js'
+import { createEffect, createMemo, createSignal } from 'solid-js'
 import { itemOf, newSource, reading, shelfItem, type ItemId } from '../kit/kakurenbo'
 import { parse, readValue } from '../lang/parse'
 import { acceptProvisional, addNegation, removeNegation, setValue, writeValue } from '../lang/write'
+import { loadSaved, save } from './files'
 
 /** もどせる手数 */
 export const UNDO_LIMIT = 10
 
 export function createAppStore() {
-  const [source, setSource] = createSignal(newSource())
+  const [source, setSource] = createSignal(loadSaved() ?? newSource())
+  /** このブラウザに残せているか */
+  const [saved, setSaved] = createSignal(true)
+  createEffect(() => setSaved(save(source())))
   const doc = createMemo(() => parse(source()))
   /** いま左で開いている項目 */
   const [selected, setSelected] = createSignal<ItemId | null>(null)
@@ -34,6 +38,12 @@ export function createAppStore() {
     selected,
     setSelected,
     commit,
+    saved,
+    /** 別の内容に入れ替える(ひらく・みほん・あたらしく) */
+    load(next: string) {
+      setSelected(null)
+      commit(next)
+    },
     canUndo: () => history().length > 0,
     undo() {
       const last = history().at(-1)

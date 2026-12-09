@@ -145,7 +145,7 @@ export function buildScene(doc: Doc, options: SceneOptions): Scene {
   places.forEach((spot, i) => {
     const r = SPOTS[spot]
     const move = wander(motionAt, time, i * 1.9)
-    const at = { x: center(r).x + move.dx, y: r.y + 38 + move.dy, r: 27, clipBottom: r.y + 62 }
+    const at = { x: center(r).x + move.dx, y: r.y + 44 + move.dy, r: 27, clipBottom: r.y + r.h - 6 }
     draws.push(...characterDraws(who, lookId, at, fogPhase))
   })
 
@@ -185,9 +185,9 @@ export function buildScene(doc: Doc, options: SceneOptions): Scene {
       const tint = s.id === 'who' && lookId !== 'unknown' && lookId !== 'plain' ? lookId : undefined
       draws.push({ type: 'fog', item: s.id, rect, kind: s.kind, alpha: 1, phase: fogPhase, tint })
       draws.push({ type: 'dashed', item: s.id, rect })
-      const memo = value.memo === '分からない' ? ' わからない' : ''
       const place = s.id === 'where' ? 'middle' : 'bottom'
-      draws.push({ type: 'label', item: s.id, rect, text: `${s.label}？${memo}`, place })
+      draws.push({ type: 'label', item: s.id, rect, text: `${s.label}？`, place })
+      if (value.memo === '分からない') draws.push({ type: 'label', item: s.id, rect, text: 'わからない', place: 'top' })
       if (s.id === 'count') draws.push({ type: 'text', item: s.id, rect: { ...rect, h: 64 }, text: 'のこり ？', size: 34 })
       continue
     }

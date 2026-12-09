@@ -183,16 +183,24 @@ h2 {
 }
 @media (min-width: 900px), (orientation: landscape) and (min-width: 640px) {
   .preview-pane {
-    --preview-max-h: calc(100vh - 340px);
+    --preview-max-h: calc(100dvh - var(--header-h) - 96px);
     flex: 0 0 auto;
     padding: var(--s-2);
+  }
+  .file-open .preview-pane {
+    --preview-max-h: calc(100dvh - var(--header-h) - 300px);
+  }
+}
+/* 高さが足りない横向きは、プレビューを大きいまま保ち、ファイルは下へ動かして見る */
+@media (max-height: 500px) and (orientation: landscape) and (min-width: 640px) {
+  .preview-pane,
+  .file-open .preview-pane {
+    --preview-max-h: calc(100dvh - var(--header-h) - 8px);
+    padding: var(--s-1);
   }
 }
 
 /* 決める欄 */
-.wide-only {
-  display: none;
-}
 button:disabled {
   opacity: 0.45;
   cursor: default;
@@ -513,8 +521,161 @@ input[type='range'].unset {
   color: var(--c-text-sub);
 }
 
-@media (min-width: 900px), (orientation: landscape) and (min-width: 640px) {
-  .wide-only {
-    display: inline-block;
+/* ファイル欄 */
+.header button {
+  padding: 0 var(--s-2);
+}
+@media (max-width: 999px) {
+  .brand {
+    display: none !important;
   }
+}
+.footer {
+  align-items: center;
+}
+.footer button {
+  flex: 0 0 auto;
+}
+.footer .note {
+  margin: 0;
+  font-size: var(--font-s);
+  line-height: 18px;
+}
+.file {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  padding: var(--s-2) var(--s-3);
+  background: var(--c-bg);
+}
+.file-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+  margin-bottom: var(--s-1);
+}
+.file-head h2 {
+  flex: 1;
+}
+.file .note {
+  margin-bottom: var(--s-1);
+  font-size: var(--font-s);
+  line-height: 18px;
+}
+.file-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  background: var(--c-surface);
+  border: var(--line) solid var(--c-line);
+  border-radius: var(--radius);
+}
+.file-closed {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s-3);
+  padding: var(--s-2) var(--s-3);
+  border-top: var(--line) solid var(--c-line);
+}
+.file-closed .note {
+  margin: 0;
+}
+/* 狭い画面では全面に開く */
+.file-pane {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+}
+@media (min-width: 900px), (orientation: landscape) and (min-width: 640px) {
+  .file-pane {
+    position: static;
+    flex: 1 0 240px;
+    height: 240px;
+    border-top: var(--line) solid var(--c-line);
+  }
+}
+.editor,
+.lines {
+  position: relative;
+  font-family: ui-monospace, monospace;
+  font-size: var(--font-s);
+  line-height: 20px;
+  white-space: pre-wrap;
+  word-break: normal;
+}
+.editor pre,
+.editor textarea,
+.lines {
+  margin: 0;
+  padding: var(--s-2) var(--s-3);
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.editor textarea {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  resize: none;
+  overflow: hidden;
+  background: transparent;
+  color: transparent;
+  caret-color: var(--c-text);
+  border: none;
+  word-break: normal;
+}
+.lines .line {
+  display: block;
+  width: 100%;
+  min-height: var(--tap);
+  padding: 0;
+  text-align: left;
+  white-space: pre-wrap;
+  background: transparent;
+  border: none;
+  border-bottom: var(--line) solid var(--c-line);
+  border-radius: 0;
+}
+.problem {
+  background: var(--c-warn-bg) !important;
+}
+.f-problem-sample {
+  background: var(--c-warn-bg);
+}
+.f-undefined {
+  color: var(--c-fog);
+}
+.f-provisional {
+  background: repeating-linear-gradient(135deg, var(--c-text-sub) 0 2px, transparent 2px 5px) bottom / 100% 3px
+    repeat-x;
+}
+.f-negation,
+.f-header,
+.f-memo {
+  color: var(--c-text-sub);
+}
+
+.dialog-back {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--s-4);
+  background: var(--c-bg);
+}
+.dialog {
+  max-width: 420px;
+  padding: var(--s-4);
+  background: var(--c-surface);
+  border: var(--line) solid var(--c-line);
+  border-radius: var(--radius);
+}
+.dialog p {
+  margin-bottom: var(--s-3);
 }

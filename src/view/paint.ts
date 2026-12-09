@@ -6,35 +6,34 @@ import { paintDashed, paintFog, paintLabel, paintStripes, roundRect, softDot } f
 import { HEIGHT, WIDTH, center, type Rect } from './layout'
 import type { Draw } from './scene'
 
-/** 重ねる順 */
+/** 重ねる順。隠れ場所は子たちの手前に描いて、体を隠す */
 function layer(d: Draw): number {
   switch (d.type) {
-    case 'spot':
-      return 0
     case 'fog':
-      return d.clearing ? 7 : d.item === 'where' ? 0 : 3
+      return d.clearing ? 8 : d.item === 'where' ? 0 : 4
     case 'character':
       return 1
+    case 'spot':
+      return 2
     case 'tag':
-      return 2
     case 'shadows':
-      return 2
+      return 3
     case 'frame':
     case 'swatch':
     case 'plane':
     case 'ball':
-      return 3
+      return 4
     case 'clock':
     case 'text':
-      return 4
-    case 'stripes':
       return 5
-    case 'dashed':
+    case 'stripes':
       return 6
+    case 'dashed':
+      return 7
     case 'label':
-      return 8
-    case 'highlight':
       return 9
+    case 'highlight':
+      return 10
   }
 }
 
