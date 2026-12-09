@@ -4,6 +4,7 @@ import { createEffect, createSignal, on, untrack } from 'solid-js'
 import { canPlay, reading } from '../kit/kakurenbo'
 import type { Doc } from '../lang/types'
 import { act, rulesOf, startGame, tick, type Action, type Game } from '../play/game'
+import { shorten } from '../view/shorten'
 import type { AppStore } from './store'
 
 const now = () => performance.now() / 1000
@@ -50,7 +51,7 @@ export function howToPlay(doc: Doc, game: Game): string {
   }
   const word = (id: 'how' | 'count' | 'then') => {
     const r = reading(doc, id)
-    return r.state === 'value' ? r.text : ''
+    return r.state === 'value' ? shorten(r.text) : ''
   }
   if (rules.count === 0) return `何びき「${word('count')}」は この試作では うごかせないよ`
   if (rules.then === null) return `どうなる「${word('then')}」は この試作では うごかせないよ`

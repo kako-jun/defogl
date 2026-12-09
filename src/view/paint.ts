@@ -6,6 +6,7 @@ import type { Colors } from './colors'
 import { outlinePath, paintDashed, paintFog, paintHaze, paintLabel, paintStripes, roundRect, softDot } from './fog'
 import { WIDTH, center, type Rect } from './layout'
 import type { Draw } from './scene'
+import { shorten } from './shorten'
 
 /** 重ねる順。隠れ場所は子たちの手前に描いて、体を隠す */
 function layer(d: Draw): number {
@@ -65,11 +66,16 @@ function fitText(
     s -= 1
     ctx.font = `600 ${s}px ${font}`
   }
+  // いちばん小さくしても入らなければ、つぶさずに「…」で切る
+  let shown = text
+  for (let max = [...text].length - 1; ctx.measureText(shown).width > rect.w - 12 && max > 1; max--) {
+    shown = shorten(text, max)
+  }
   ctx.fillStyle = color
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   const { x, y } = center(rect)
-  ctx.fillText(text, x, y, rect.w - 12)
+  ctx.fillText(shown, x, y, rect.w - 12)
 }
 
 function paintOne(ctx: CanvasRenderingContext2D, d: Draw, colors: Colors, font: string) {

@@ -250,8 +250,14 @@ button.primary {
 .phrase {
   display: inline-block;
 }
+.phrase {
+  max-width: 100%;
+}
+/* 長い言葉は ボタンの中で折り返し、画面の外へ出さない */
 .hole {
   min-width: 88px;
+  max-width: calc(100% - 2em);
+  white-space: normal;
   margin-right: var(--s-1);
   border-color: var(--c-accent);
   line-height: var(--row);
@@ -271,10 +277,16 @@ button.primary {
   margin-top: var(--s-2);
 }
 .chip {
+  display: inline-flex;
+  align-items: center;
   max-width: 100%;
+  border-color: var(--c-accent);
+}
+/* 長い値は切っても、後ろの札は残す */
+.chip-text {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  border-color: var(--c-accent);
 }
 .chip.empty {
   border: var(--line) dashed var(--c-fog);
@@ -376,6 +388,11 @@ input[type='text'] {
 .option.chosen,
 .card.chosen {
   border: 2px solid var(--c-accent);
+}
+.word,
+.negated span:not(.tag) {
+  min-width: 0;
+  max-width: 100%;
 }
 .negated {
   display: flex;
@@ -574,6 +591,18 @@ input[type='range'].unset::-webkit-slider-thumb {
 }
 input[type='range'].unset::-moz-range-thumb {
   opacity: 0;
+}
+.decide,
+.guide,
+.play-bar p,
+.dialog {
+  min-width: 0;
+}
+/* 日本語を語の切れ目で折り返せるブラウザでは、そうする */
+@supports (word-break: auto-phrase) {
+  body {
+    word-break: auto-phrase;
+  }
 }
 .unknown ul {
   list-style: none;

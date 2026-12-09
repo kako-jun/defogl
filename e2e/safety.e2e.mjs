@@ -105,6 +105,36 @@ await runChecks([
     },
   ],
   [
+    '長い言葉でも、390px 幅で横にはみ出さない',
+    async ({ open }) => {
+      const page = await open({ viewport: VIEWPORTS[0] })
+      const long = 'とてもながいなまえのいきもの'.repeat(8)
+      const source = `# ${long}\n## はじまり\n- 誰が: ${long}\n  - 違う: ${long}い\n- なまえ: ~${long}\n- どこに: ${long}\n- 何びき: 3\n## 見つけたとき\n- どうすると: ${long}\n- どうなる: ${long}\n- ${long}: 1\n`
+      await page.evaluate((s) => localStorage.setItem('defogl.source', s), source)
+      await page.reload()
+      const check = async (label) => {
+        const wide = await page.evaluate(() =>
+          [...document.querySelectorAll('body *:not(.sr-only)')]
+            .filter((el) => {
+              const box = el.getBoundingClientRect()
+              if (box.width === 0 || el.closest('.chip-text, .header h1')) return false
+              const scrolls = ['auto', 'scroll'].includes(getComputedStyle(el).overflowX)
+              return box.right > innerWidth + 0.5 || box.left < -0.5 || (scrolls && el.scrollWidth > el.clientWidth + 1)
+            })
+            .map((el) => `${el.tagName}.${el.className}`),
+        )
+        assert.deepEqual(wide, [], label)
+      }
+      for (const selector of ['[data-hole=who]', '[data-chip=name]', '[data-hole=how]']) {
+        await page.locator(selector).click()
+        await check(selector)
+      }
+      await page.getByRole('button', { name: 'あそぶ' }).click()
+      await check('遊んでいる')
+      assert.ok((await page.getByTestId('guide').textContent()).length < 80)
+    },
+  ],
+  [
     '残せないときは、どの幅でも知らせる',
     async ({ open }) => {
       for (const viewport of VIEWPORTS) {

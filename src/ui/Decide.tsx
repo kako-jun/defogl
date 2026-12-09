@@ -36,7 +36,7 @@ function Chip(props: { app: AppStore; id: ItemId }) {
       data-chip={props.id}
       onClick={() => props.app.setSelected(props.id)}
     >
-      {text()}
+      <span class="chip-text">{text()}</span>
       <Show when={note()}>
         <span class="tag">{note()}</span>
       </Show>

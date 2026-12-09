@@ -2,6 +2,7 @@
 
 import { Show } from 'solid-js'
 import { missingForPlay, nothingDecided, reading, shelfItem } from '../kit/kakurenbo'
+import { shorten } from '../view/shorten'
 import { NOT_SAVED } from './files'
 import type { AppStore } from './store'
 
@@ -10,8 +11,8 @@ export function guideText(app: AppStore, playing: boolean): string {
   if (playing) {
     const who = reading(doc, 'who')
     const how = reading(doc, 'how')
-    const target = who.state === 'value' ? who.text : 'みんな'
-    const action = how.state === 'value' ? how.text : ''
+    const target = who.state === 'value' ? shorten(who.text) : 'みんな'
+    const action = how.state === 'value' ? shorten(how.text) : ''
     return `${target}を さがそう（${action}）。きめなおすと はじめから`
   }
   if (nothingDecided(doc)) return 'おはなしの あなを うめてみよう。ぼやけている所を さわっても いいよ'
