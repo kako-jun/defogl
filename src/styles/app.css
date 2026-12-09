@@ -601,12 +601,6 @@ input[type='range'].unset::-moz-range-thumb {
 .dialog {
   min-width: 0;
 }
-/* 日本語を語の切れ目で折り返せるブラウザでは、そうする */
-@supports (word-break: auto-phrase) {
-  body {
-    word-break: auto-phrase;
-  }
-}
 .unknown ul {
   list-style: none;
   color: var(--c-text-sub);

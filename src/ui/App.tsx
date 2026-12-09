@@ -25,10 +25,10 @@ export function App() {
   let picker!: HTMLInputElement
   let filePane: HTMLDivElement | undefined
 
-  // 確認・知らせは、開いたら中のボタンにフォーカスを移し、Escape で閉じる
+  // 確認・知らせは、開いたら内容を消さない側(いちばん後ろの「やめる」「とじる」)にフォーカスを移し、Escape で閉じる
   createEffect(() => {
     if (!dialog()) return
-    queueMicrotask(() => document.querySelector<HTMLElement>('.dialog button')?.focus())
+    queueMicrotask(() => document.querySelector<HTMLElement>('.dialog button:last-of-type')?.focus())
     const close = (e: KeyboardEvent) => e.key === 'Escape' && setDialog(null)
     document.addEventListener('keydown', close)
     onCleanup(() => document.removeEventListener('keydown', close))

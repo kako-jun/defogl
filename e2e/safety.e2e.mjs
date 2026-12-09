@@ -50,7 +50,7 @@ await runChecks([
       await drop(page, '# べつの\n')
       await dialog(page).waitFor()
       // 開いたらフォーカスが中に移り、Escape で閉じる
-      assert.equal(await page.evaluate(() => !!document.activeElement.closest('.dialog')), true)
+      assert.equal(await page.evaluate(() => document.activeElement.textContent), 'やめる')
       await page.keyboard.press('Escape')
       assert.equal(await dialog(page).count(), 0)
       assert.equal(await stored(page), '# じぶんの\n')
