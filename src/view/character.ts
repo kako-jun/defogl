@@ -180,15 +180,17 @@ export function paintSpot(ctx: CanvasRenderingContext2D, rect: Rect, place: Plac
     // 木の幹のかげから、半分だけ顔が出る
     ctx.fillStyle = colors['art-trunk']
     ctx.fillRect(middle + 6, y + 12, 44, bottom - y - 12)
+    ctx.beginPath()
+    ctx.moveTo(middle - 8, bottom)
+    ctx.quadraticCurveTo(middle + 6, bottom - 4, middle + 6, bottom - 16)
+    ctx.lineTo(middle + 50, bottom - 16)
+    ctx.quadraticCurveTo(middle + 50, bottom - 4, middle + 64, bottom)
+    ctx.fill()
     ctx.fillStyle = colors['art-leaf']
     ctx.beginPath()
-    for (const [dx, dy, r] of [[2, 14, 16], [30, 6, 22], [58, 16, 17]]) {
+    for (const [dx, dy, r] of [[2, 16, 15], [18, 10, 19], [40, 10, 19], [56, 17, 14]]) {
       ctx.moveTo(middle + dx + r, y + dy)
       ctx.arc(middle + dx, y + dy, r, 0, Math.PI * 2)
-    }
-    for (const [dx, r] of [[-20, 14], [66, 16]]) {
-      ctx.moveTo(middle + dx + r, bottom - 6)
-      ctx.arc(middle + dx, bottom - 6, r, 0, Math.PI * 2)
     }
     ctx.fill()
   }

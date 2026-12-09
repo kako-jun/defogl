@@ -97,8 +97,9 @@ function rings(ctx: CanvasRenderingContext2D, rect: Rect, colors: Colors, phase:
 /** もやの手形の枠 */
 function hand(ctx: CanvasRenderingContext2D, rect: Rect, colors: Colors) {
   ctx.save()
-  ctx.translate(rect.x + rect.w / 2, rect.y + 28)
-  ctx.scale(0.75, 0.75)
+  // 札の左に置く
+  ctx.translate(rect.x + 26, rect.y + 46)
+  ctx.scale(0.85, 0.85)
   const x = 0
   const y = 0
   ctx.strokeStyle = colors['fog-text']
