@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { findItem, parse, readValue } from '../lang/parse'
-import { acceptProvisional, addNegation, removeNegation, serialize, setValue, writeScale, writeText } from '../lang/write'
+import { findItem, parse, readValue, sameValue } from '../lang/parse'
+import { acceptProvisional, addNegation, editorText, removeNegation, restoreEol, serialize, setValue, writeScale, writeText } from '../lang/write'
 import example from '../../examples/kakureru-neko.defogl.md?raw'
 import language from '../../docs/language.md?raw'
 
@@ -95,5 +95,53 @@ describe('見本', () => {
     const chapter = language.slice(language.indexOf('## 5. 完全な例'))
     const block = /```markdown\n([\s\S]*?)```/.exec(chapter)![1]
     expect(example).toBe(block)
+  })
+})
+
+describe('中身の無い値と、コードの囲み', () => {
+  it('`~`、`~?`、`「」` は仮置きでも値でもなく未定', () => {
+    for (const [text, memo] of [['~', ''], ['~?', ''], ['~？ 後で', '後で'], ['「」', ''], ['~「」', ''], ['～ ', '']]) {
+      expect(readValue(text)).toEqual({ value: { kind: 'undefined', memo }, provisional: false })
+    }
+  })
+  it('コードの囲みの中は項目にしない。行は残す', () => {
+    const source = '## a\n- x: 1\n```md\n- x: 2\n## b\n```\n- y: 3\n'
+    const doc = parse(source)
+    expect(doc.items.map((i) => [i.scene, i.name])).toEqual([['a', 'x'], ['a', 'y']])
+    expect(doc.lines.some((l) => l.problem)).toBe(false)
+    expect(serialize(doc)).toBe(source)
+  })
+  it('閉じていない囲みがあっても、足した項目は読める', () => {
+    const next = setValue('# t\n```\n- 誰が: x\n', 'はじまり', '誰が', 'ねこ')
+    expect(findItem(parse(next), 'はじまり', '誰が')?.value).toMatchObject({ text: 'ねこ' })
+    expect(next).toContain('```\n- 誰が: x\n')
+  })
+  it('崩れた形の仮置きも、違う で戻せる', () => {
+    const next = addNegation('- x: ~a→b\n', null, 'x', writeText('a→b'))
+    const item = parse(next).items[0]
+    expect(sameValue(item.value, item.negations[0].value)).toBe(true)
+  })
+})
+
+describe('改行と BOM を残す', () => {
+  const source = '\uFEFF# t\r\n## a\r\n- x: ?\r\n- y: 1\r\n'
+  it('入力欄で書き換えても、変えていない行は1文字も変わらない', () => {
+    expect(restoreEol(source, editorText(source))).toBe(source)
+    expect(restoreEol(source, editorText(source).replace('- x: ?', '- x: 2\n- z: 3'))).toBe(
+      '\uFEFF# t\r\n## a\r\n- x: 2\r\n- z: 3\r\n- y: 1\r\n',
+    )
+    expect(restoreEol('a\r\nb\nc', 'a\nb\nC')).toBe('a\r\nb\nC')
+  })
+  it('場面や 違う を足すときも CR+LF', () => {
+    for (const next of [
+      setValue(source, 'b', 'w', '1'),
+      setValue(source, null, 'w', '1'),
+      addNegation(source, 'a', 'y', '2'),
+      addNegation('## a\r\n- y: 1', 'a', 'y', '2'),
+    ]) {
+      expect(next).not.toMatch(/(^|[^\r])\n/)
+      expect(next.indexOf('\uFEFF')).toBeLessThanOrEqual(0)
+    }
+    expect(removeNegation('## a\r\n- y: 1\r\n  - 違う: 2', 'a', 'y', '2')).toBe('## a\r\n- y: 1')
   })
 })

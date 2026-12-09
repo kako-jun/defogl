@@ -50,4 +50,6 @@ export interface Doc {
   title: string | null
   version: string | null
   items: Item[]
+  /** 閉じていないコードの囲みが始まる行 */
+  openFence: number | null
 }

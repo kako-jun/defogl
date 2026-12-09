@@ -1,6 +1,6 @@
 // 文字列 → 文書。上から1行ずつ種類に分けて読み、元の行はそのまま保持する(docs/language.md 3章)
 
-import type { Axis, Doc, Item, Line, ReadValue } from './types'
+import type { Axis, Doc, Item, Line, ReadValue, Value } from './types'
 
 /** 項目の行と添えの行。区切りは「半角の : と空白」か全角の ： */
 export const ITEM_LINE = /^(- )([^:：]+?)(: |：\s*|:$)(.*)$/
@@ -32,14 +32,15 @@ export function readValue(input: string): ReadValue {
 /** 3.2 の 3〜6 */
 function readBody(text: string): ReadValue {
   if (/^[~～]/.test(text)) {
-    // `~` の後ろは 2〜6 で読む。`~なし` は仮の null、文字の「なし」は `~「なし」`
-    const rest = text.slice(1).trim()
-    if (rest === 'なし') return { value: { kind: 'null' }, provisional: true }
-    if (rest === 'おまかせ') return { value: { kind: 'delegate' }, provisional: true }
-    return { value: readBody(rest).value, provisional: true }
+    // `~` の後ろは 1〜6 で読む。`~なし` は仮の null、文字の「なし」は `~「なし」`
+    const { value } = readValue(text.slice(1))
+    // 中身の無い仮置き(`~`、`~?`、`~「」`)は、仮の値ではなく未定
+    return { value, provisional: value.kind !== 'undefined' }
   }
   if (text.length >= 2 && text.startsWith('「') && text.endsWith('」')) {
-    return { value: { kind: 'text', text: text.slice(1, -1), broken: false }, provisional: false }
+    const inside = text.slice(1, -1)
+    if (inside.trim() === '') return { value: { kind: 'undefined', memo: '' }, provisional: false }
+    return { value: { kind: 'text', text: inside, broken: false }, provisional: false }
   }
   const parts = text.split(' × ')
   if (parts.length <= 2) {
@@ -49,6 +50,12 @@ function readBody(text: string): ReadValue {
     }
   }
   return { value: { kind: 'text', text, broken: /→|->/.test(text) }, provisional: false }
+}
+
+/** 同じ値か。文字は、形が崩れているかどうかを問わない(`a→b` と `「a→b」` は同じ) */
+export function sameValue(a: Value, b: Value): boolean {
+  if (a.kind === 'text' && b.kind === 'text') return a.text === b.text
+  return JSON.stringify(a) === JSON.stringify(b)
 }
 
 const BROKEN = '形が くずれているので、文字として 読みました'
@@ -62,6 +69,8 @@ export function parse(source: string): Doc {
   let current: number | null = null
   // 頭書きは、名前の直後の引用(間の空行は許す)
   let headerOpen = false
+  /** コードの囲みの中なら、その開きの記号の数と行 */
+  let fence: { size: number; line: number } | null = null
 
   source.split('\n').forEach((raw, index) => {
     // 行末の CR と先頭の BOM は、読むときだけ除く(raw には残る)
@@ -69,8 +78,20 @@ export function parse(source: string): Doc {
     const line: Line = { raw, kind: 'memo' }
     lines.push(line)
 
+    // コードの囲みの中は、項目にも場面にもしない(メモとして残す)
+    if (fence) {
+      const close = /^\s*(`{3,})\s*$/.exec(text)
+      if (close && close[1].length >= fence.size) fence = null
+      return
+    }
     if (text.trim() === '') {
       line.kind = 'blank'
+      return
+    }
+    const open = /^\s*(`{3,})[^`]*$/.exec(text)
+    if (open) {
+      fence = { size: open[1].length, line: index }
+      headerOpen = false
       return
     }
     if (headerOpen && text.startsWith('>')) {
@@ -129,7 +150,8 @@ export function parse(source: string): Doc {
     if (/^\s*-/.test(text) && !/^-{3,}\s*$/.test(text)) line.problem = '読めない 行です'
   })
 
-  return { lines, title, version, items }
+  const openFence = (fence as { line: number } | null)?.line ?? null
+  return { lines, title, version, items, openFence }
 }
 
 /** 項目は「場面名 + 項目名」で特定する(重なった場合は最初のもの) */

@@ -1,6 +1,6 @@
 // 部品の棚: かくれんぼ。項目・候補・しつもん・ぼやけの種類・遊べる条件(docs/prototype.md 4章)
 
-import { findItem, readValue } from '../lang/parse'
+import { findItem, readValue, sameValue } from '../lang/parse'
 import type { Doc, Item } from '../lang/types'
 
 export type ItemId =
@@ -164,8 +164,6 @@ export type Reading =
       at?: number[]
     }
 
-const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
-
 /** 文書の中の項目を、棚の言葉で読む */
 export function reading(doc: Doc, id: ItemId): Reading {
   const item = itemOf(doc, id)
@@ -182,7 +180,7 @@ export function reading(doc: Doc, id: ItemId): Reading {
       shelf.axes.every((a, i) => a.left === value.axes[i].left && a.right === value.axes[i].right)
     return { state: 'value', provisional, text, at: known ? value.axes.map((a) => a.at) : undefined }
   }
-  const choice = shelf.choices.find((c) => same(readValue(c.value).value, value))?.value
+  const choice = shelf.choices.find((c) => sameValue(readValue(c.value).value, value))?.value
   const result: Reading = { state: 'value', provisional, text: value.text, choice }
   if (id === 'count' && /^\d+$/.test(value.text)) {
     const n = Number(value.text)
@@ -206,7 +204,7 @@ export function choicesFor(doc: Doc, id: ItemId): Choice[] {
 
 export function isNegated(doc: Doc, id: ItemId, choice: string): boolean {
   const target = readValue(choice).value
-  return itemOf(doc, id)?.negations.some((n) => same(n.value, target)) ?? false
+  return itemOf(doc, id)?.negations.some((n) => sameValue(n.value, target)) ?? false
 }
 
 /** 遊ぶのに足りない項目(値か仮置きでないもの) */

@@ -3,7 +3,7 @@
 
 import { createEffect, createMemo, createSignal } from 'solid-js'
 import { itemOf, newSource, reading, shelfItem, type ItemId } from '../kit/kakurenbo'
-import { parse, readValue } from '../lang/parse'
+import { parse, readValue, sameValue } from '../lang/parse'
 import { acceptProvisional, addNegation, removeNegation, setValue, writeValue } from '../lang/write'
 import { loadSaved, save } from './files'
 
@@ -66,7 +66,7 @@ export function createAppStore() {
     negate(id: ItemId, valueText: string) {
       let next = source()
       const item = itemOf(doc(), id)
-      if (item && JSON.stringify(item.value) === JSON.stringify(readValue(valueText).value)) {
+      if (item && sameValue(item.value, readValue(valueText).value)) {
         next = setValue(next, ...where(id), '?')
       }
       commit(addNegation(next, ...where(id), valueText))
