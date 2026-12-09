@@ -183,7 +183,10 @@ export function paintLabel(
   colors: Colors,
   font: string,
 ) {
-  const { rect, place, text } = label
+  const { place, text } = label
+  // どうすると の札は、左の手形をよける
+  const aside = label.item === 'how' && place === 'bottom' ? 46 : 0
+  const rect = { ...label.rect, x: label.rect.x + aside, w: label.rect.w - aside }
   ctx.save()
   // 右上の札は、値の絵や文字にかぶらないように小さくする
   let size = place === 'top' ? 20 : 27
