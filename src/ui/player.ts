@@ -48,11 +48,12 @@ export function howToPlay(doc: Doc, game: Game): string {
   if (game.result === 'cleared') {
     return rules.end === 'again' || rules.end === 'more' ? 'つぎが はじまるよ' : '[やめる] を おすと もどるよ'
   }
-  const word = (id: 'how' | 'count') => {
+  const word = (id: 'how' | 'count' | 'then') => {
     const r = reading(doc, id)
     return r.state === 'value' ? r.text : ''
   }
   if (rules.count === 0) return `何びき「${word('count')}」は この試作では うごかせないよ`
+  if (rules.then === null) return `どうなる「${word('then')}」は この試作では うごかせないよ`
   if (rules.how === 'tap') return 'あそびかた: かくれ場所を さわる'
   if (rules.how === 'hold') return 'あそびかた: かくれ場所を ながく おす'
   if (rules.how === 'stroke') return 'あそびかた: かくれ場所を なでる（おしたまま ゆびを うごかす）'

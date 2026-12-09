@@ -82,7 +82,11 @@ function hideAgain(game: Game, friend: Friend): number {
 
 /** 隠れ場所に対して操作する */
 export function act(game: Game, rules: Rules, spot: number, action: Action, now: number): Game {
-  if (game.result !== 'playing' || action !== rules.how) return game
+  if (game.result !== 'playing') return game
+  // 描き直し(tick)を待たずに、時間が過ぎていれば操作は効かない
+  if (rules.limit !== null && now - game.startedAt >= rules.limit) return tick(game, rules, now)
+  // どうすると・どうなる が決まった動きでなければ、見つかった扱いにしない
+  if (action !== rules.how || rules.then === null) return game
   const target = game.friends.find((f) => f.spot === spot && f.foundAt === null)
   if (!target) return game
   const next: Friend =

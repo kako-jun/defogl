@@ -380,7 +380,6 @@ function friendDraws(doc: Doc, game: Game, time: number, fogPhase: number): Draw
   const who = reading(doc, 'who')
   const motion = reading(doc, 'motion')
   const feel = reading(doc, 'feel')
-  const then = reading(doc, 'then')
   const motionAt = motion.state === 'value' ? motion.at : undefined
   const softness = feel.state === 'value' ? feel.at?.[0] : undefined
   const look = lookOf(reading(doc, 'look'))
@@ -403,8 +402,6 @@ function friendDraws(doc: Doc, game: Game, time: number, fogPhase: number): Draw
       if (rules.then === 'cry') {
         const text = known ? CRY[known] : who.state === 'value' ? who.text : ''
         if (text) out.push({ type: 'bubble', item: 'then', x: x + 80, y: spot.y + 18, text, front: true })
-      } else if (rules.then === null && then.state === 'value') {
-        out.push({ type: 'bubble', item: 'then', x: x + 80, y: spot.y + 18, text: then.text, front: true })
       }
     } else if (f.fled && time - f.fled.at < FLEE_SECONDS) {
       const p = Math.max(0, (time - f.fled.at) / FLEE_SECONDS)

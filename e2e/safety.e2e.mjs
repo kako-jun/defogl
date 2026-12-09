@@ -60,6 +60,20 @@ await runChecks([
     },
   ],
   [
+    'どうなる が棚に無い言葉なら知らせて、見つかった扱いにしない',
+    async ({ open }) => {
+      const page = await open()
+      await file(page).fill(
+        '# t\n## はじまり\n- 誰が: ねこ\n- どこに: はこ\n- 何びき: 6\n## 見つけたとき\n- どうすると: さわる\n- どうなる: おどる\n',
+      )
+      await file(page).blur()
+      await page.getByRole('button', { name: 'あそぶ' }).click()
+      assert.match(await page.getByTestId('how-to-play').textContent(), /どうなる「おどる」は この試作では うごかせないよ/)
+      await page.locator('[data-spot="0"]').click()
+      assert.equal(await page.getByTestId('play-state').textContent(), 'のこり 6')
+    },
+  ],
+  [
     '残せないときは、どの幅でも知らせる',
     async ({ open }) => {
       for (const viewport of VIEWPORTS) {

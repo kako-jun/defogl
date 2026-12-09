@@ -27,6 +27,18 @@ describe('遊びの進行', () => {
     expect(tick(startGame(r, 1, 0), r, 29.9).result).toBe('playing')
     expect(tick(startGame(r, 1, 0), r, 30).result).toBe('timeup')
   })
+  it('時間が過ぎた後の操作は、描き直し前でも効かない', () => {
+    const r: Rules = { ...rules, limit: 30 }
+    const game = startGame(r, 1, 0)
+    const late = act(game, r, game.friends[0].spot, 'tap', 30)
+    expect(late.result).toBe('timeup')
+    expect(remaining(late)).toBe(3)
+  })
+  it('どうなる が決まった動きでなければ、さわっても見つからない', () => {
+    const r: Rules = { ...rules, then: null }
+    const game = startGame(r, 1, 0)
+    expect(act(game, r, game.friends[0].spot, 'tap', 1)).toBe(game)
+  })
   it('ぜんぶ見つけたら: ふえる・もういちど・未定', () => {
     for (const [end, count] of [['more', 4], ['again', 3], [null, 0]] as const) {
       const r: Rules = { ...rules, end }
