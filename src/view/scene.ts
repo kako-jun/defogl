@@ -186,7 +186,8 @@ export function buildScene(doc: Doc, options: SceneOptions): Scene {
       draws.push({ type: 'fog', item: s.id, rect, kind: s.kind, alpha: 1, phase: fogPhase, tint })
       draws.push({ type: 'dashed', item: s.id, rect })
       const memo = value.memo === '分からない' ? ' わからない' : ''
-      draws.push({ type: 'label', item: s.id, rect, text: `${s.label}？${memo}`, place: 'bottom' })
+      const place = s.id === 'where' ? 'middle' : 'bottom'
+      draws.push({ type: 'label', item: s.id, rect, text: `${s.label}？${memo}`, place })
       if (s.id === 'count') draws.push({ type: 'text', item: s.id, rect: { ...rect, h: 64 }, text: 'のこり ？', size: 34 })
       continue
     }
