@@ -4,7 +4,7 @@
 
 DEFOGL（デフォグル）は Defog Language の略です。曇りを取る（defog）と、定義する（define）を重ねた名前です。`u` が無いのは、晴らしたからです。
 
-> 構想段階です。書き方の初版は [docs/language.md](docs/language.md)、最初の試作の設計は [docs/prototype.md](docs/prototype.md) にあります。実装はまだありません。
+> 構想段階です。思想と狙いは [docs/concept.md](docs/concept.md)、書き方の初版は [docs/language.md](docs/language.md)、最初の試作の設計は [docs/prototype.md](docs/prototype.md) にあります。実装はまだありません。
 
 ## 何をする言語か
 
