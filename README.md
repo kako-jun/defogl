@@ -4,7 +4,18 @@
 
 DEFOGL（デフォグル）は Defog Language の略です。曇りを取る（defog）と、定義する（define）を重ねた名前です。`u` が無いのは、晴らしたからです。
 
-> 構想段階です。書き方の初版は [docs/language.md](docs/language.md)、最初の試作の設計は [docs/prototype.md](docs/prototype.md) にあります。実装はまだありません。
+> 構想段階です。書き方の初版は [docs/language.md](docs/language.md)、最初の試作の設計は [docs/prototype.md](docs/prototype.md) にあります。試作は、かくれんぼを1つ作れる1画面のエディタです（AI はつながず、公開もまだしていません）。
+
+## 試作を動かす
+
+```sh
+npm ci
+npm run dev        # 開発用サーバー
+npm run typecheck  # 型検査
+npm test           # 単体テスト
+npm run build      # dist/ に出力
+npm run e2e        # ブラウザの試験(build の後。初回は npx playwright install chromium)
+```
 
 ## 何をする言語か
 
