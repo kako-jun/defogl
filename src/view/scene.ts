@@ -33,7 +33,7 @@ export type Draw =
   | { type: 'label'; item: ItemId; rect: Rect; text: string; place: 'top' | 'middle' | 'bottom' }
   | { type: 'tag'; item: ItemId; x: number; y: number; w: number; text: string }
   | { type: 'text'; item: ItemId; rect: Rect; text: string; size: number }
-  | { type: 'swatch'; item: 'look'; rect: Rect; look: Look }
+  | { type: 'swatch'; item: 'look'; rect: Rect; look: Look; who: Who | null }
   | { type: 'plane'; item: 'motion'; rect: Rect; x: number; y: number }
   | { type: 'ball'; item: 'feel'; rect: Rect; squashX: number; squashY: number }
   | { type: 'clock'; item: 'time'; rect: Rect }
@@ -242,7 +242,9 @@ export function buildScene(doc: Doc, options: SceneOptions): Scene {
       case 'name':
         return [frame, line('なまえ', 20, 8, 30), line(value.text, 34, 36, 54)]
       case 'look':
-        return value.choice ? [{ type: 'swatch', item: 'look', rect, look: lookId }, line(value.text, 28, 130, 48)] : [tag]
+        return value.choice
+          ? [{ type: 'swatch', item: 'look', rect, look: lookId, who: whoOf(who) }, line(value.text, 28, 130, 48)]
+          : [tag]
       case 'time':
         return value.choice
           ? [frame, { type: 'clock', item: 'time', rect: { x: rect.x + 22, y: rect.y + 22, w: 52, h: 52 } }, {

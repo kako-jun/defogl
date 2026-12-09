@@ -149,3 +149,42 @@ h2 {
     display: none;
   }
 }
+
+/* プレビュー: 4:3。縦向きは画面の半分まで */
+.preview-pane {
+  --preview-max-h: 50vh;
+}
+.stage {
+  position: relative;
+  width: min(100%, calc(var(--preview-max-h) * 4 / 3));
+  aspect-ratio: 4 / 3;
+  margin: 0 auto;
+}
+.stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.stage .hit {
+  position: absolute;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  background: transparent;
+  border: none;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (min-width: 900px), (orientation: landscape) and (min-width: 640px) {
+  .preview-pane {
+    --preview-max-h: calc(100vh - 340px);
+    flex: 0 0 auto;
+    padding: var(--s-2);
+  }
+}
