@@ -1,0 +1,17 @@
+/* 色トークンだけを置く。寸法は sizes.css */
+:root {
+  --c-bg: #15171c;
+  --c-surface: #1d2027;
+  --c-surface-2: #262a33;
+  --c-line: #3c414d;
+  --c-text: #e8e6e1;
+  --c-text-sub: #a9adb8;
+  /* 「決めた」を表す暖かい黄 1色 */
+  --c-accent: #f0bd4f;
+  --c-accent-text: #231a05;
+  /* もや(灰青) */
+  --c-fog: #8195ad;
+  --c-fog-text: #c2d0e2;
+  /* 読めなかった行の印 */
+  --c-warn-bg: #4a4416;
+}

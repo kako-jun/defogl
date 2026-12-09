@@ -1,0 +1,151 @@
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+}
+body {
+  background: var(--c-bg);
+  color: var(--c-text);
+  font-family: system-ui, sans-serif;
+  font-size: var(--font-m);
+  line-height: var(--row);
+  /* 日本語は、わかち書きの空白と句読点でだけ折り返す(語の途中で改行しない) */
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+button,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+button {
+  min-height: var(--button-h);
+  min-width: var(--tap);
+  padding: 0 var(--s-3);
+  background: var(--c-surface-2);
+  border: var(--line) solid var(--c-line);
+  border-radius: var(--radius);
+  cursor: pointer;
+  white-space: nowrap;
+}
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--c-text);
+  outline-offset: 2px;
+}
+h1,
+h2,
+p,
+ul {
+  margin: 0;
+  padding: 0;
+}
+h2 {
+  font-size: var(--font-s);
+  color: var(--c-text-sub);
+}
+
+/* 縦向きの狭い画面: 上下に積む */
+.app {
+  display: grid;
+  height: 100vh;
+  height: 100dvh;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'header'
+    'preview'
+    'guide'
+    'decide'
+    'footer';
+}
+.header {
+  grid-area: header;
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: var(--header-h);
+  padding: var(--s-1) var(--s-2);
+  border-bottom: var(--line) solid var(--c-line);
+}
+.header h1 {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--font-l);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.brand {
+  display: none;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+.right {
+  display: contents;
+}
+.preview-pane {
+  grid-area: preview;
+  min-height: 0;
+}
+.guide {
+  grid-area: guide;
+  padding: var(--s-2) var(--s-3);
+  background: var(--c-surface);
+  border-block: var(--line) solid var(--c-line);
+}
+.decide {
+  grid-area: decide;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--s-3);
+}
+.footer {
+  grid-area: footer;
+  display: flex;
+  gap: var(--s-2);
+  padding: var(--s-2);
+  border-top: var(--line) solid var(--c-line);
+}
+
+/* 広い画面(幅900px以上、または横向きで幅640px以上): 左で決め、右に出す */
+@media (min-width: 900px), (orientation: landscape) and (min-width: 640px) {
+  .app {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
+    grid-template-areas:
+      'header header'
+      'guide right'
+      'decide right';
+  }
+  .brand {
+    display: inline;
+  }
+  .guide {
+    border-top: none;
+    border-right: var(--line) solid var(--c-line);
+  }
+  .decide {
+    border-right: var(--line) solid var(--c-line);
+  }
+  .right {
+    grid-area: right;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    min-width: 0;
+    overflow-y: auto;
+  }
+  .footer {
+    display: none;
+  }
+}

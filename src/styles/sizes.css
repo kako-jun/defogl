@@ -1,0 +1,16 @@
+/* 寸法・余白・文字の大きさ。色は colors.css */
+:root {
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --radius: 8px;
+  --line: 1px;
+  --tap: 44px;
+  --row: 24px;
+  --button-h: 48px;
+  --header-h: 56px;
+  --font-s: 13px;
+  --font-m: 16px;
+  --font-l: 19px;
+}
