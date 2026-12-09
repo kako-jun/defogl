@@ -1,0 +1,45 @@
+/* 色トークンだけを置く。寸法は sizes.css */
+:root {
+  --c-bg: #15171c;
+  --c-surface: #1d2027;
+  --c-surface-2: #262a33;
+  --c-line: #3c414d;
+  --c-text: #e8e6e1;
+  --c-text-sub: #a9adb8;
+  /* 「決めた」を表す暖かい黄 1色 */
+  --c-accent: #f0bd4f;
+  --c-accent-text: #231a05;
+  /* もや(灰青) */
+  --c-fog: #8195ad;
+  --c-fog-text: #c2d0e2;
+  /* 読めなかった行の印 */
+  --c-warn-bg: #4a4416;
+}
+
+/* プレビューの絵の色(canvas が読む) */
+:root {
+  --c-art-sky: #1e2348;
+  --c-art-sky-low: #52497a;
+  --c-art-star: #e8e6f5;
+  --c-art-moon: #f4ecd2;
+  --c-art-moon-shade: #e3d8b8;
+  --c-art-hill-far: #3a3f6b;
+  --c-art-hill: #2f4560;
+  --c-art-ground: #2f5254;
+  --c-art-ground-near: #294749;
+  --c-art-line: #d9d4c8;
+  --c-art-eye: #20222a;
+  --c-art-white: #f1ede4;
+  --c-art-black: #2e2d34;
+  --c-art-brown: #a8734a;
+  --c-art-orange: #dd8f3d;
+  --c-art-stripe: #6e5c48;
+  --c-art-grain: #7d828c;
+  --c-art-grain-2: #5a5f69;
+  --c-art-grass: #4e8a55;
+  --c-art-grass-2: #3a6b43;
+  --c-art-box: #9c7a4f;
+  --c-art-trunk: #6d513a;
+  --c-art-leaf: #37704f;
+  --c-art-pink: #d98b94;
+}
