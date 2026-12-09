@@ -12,7 +12,8 @@ export function serialize(doc: Doc): string {
 export function writeText(input: string): string {
   const text = input.replace(/[\r\n]+/g, ' ').trim()
   const { value, provisional } = readValue(text)
-  const plain = !provisional && value.kind === 'text' && !value.broken && value.text === text
+  // `?` と `~` で始まる文字は、読み違えられないように いつも「」で囲む
+  const plain = !provisional && value.kind === 'text' && !value.broken && value.text === text && !/^[?？~～]/.test(text)
   return plain ? text : `「${text}」`
 }
 

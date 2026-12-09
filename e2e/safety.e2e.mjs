@@ -48,8 +48,14 @@ await runChecks([
       await file(page).fill('# じぶんの\n')
       // 読み直しを待たずに、ファイルを置く
       await drop(page, '# べつの\n')
-      await dialog(page).getByRole('button', { name: 'やめる' }).click()
+      await dialog(page).waitFor()
+      // 開いたらフォーカスが中に移り、Escape で閉じる
+      assert.equal(await page.evaluate(() => !!document.activeElement.closest('.dialog')), true)
+      await page.keyboard.press('Escape')
+      assert.equal(await dialog(page).count(), 0)
       assert.equal(await stored(page), '# じぶんの\n')
+      await drop(page, '# べつの\n')
+      await dialog(page).getByRole('button', { name: 'やめる' }).click()
       await file(page).click()
       await file(page).fill('# じぶんの 2\n')
       await drop(page, '# べつの\n')
@@ -92,6 +98,17 @@ await runChecks([
       assert.equal(await stored(page), source)
       await range.click()
       assert.equal(await stored(page), source)
+      // 未定のとき、まん中を直接押しても決まる
+      await page.locator('[data-chip=motion]').click()
+      await page.getByTestId('item-motion').waitFor()
+      await file(page).fill(source.replace('~かたい→やわらかい 0.5', '?'))
+      await file(page).blur()
+      await page.locator('[data-chip=feel]').click()
+      const box = await range.boundingBox()
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+      assert.match(await stored(page), /- さわりごこち: かたい→やわらかい 0\.\d+/)
+      await file(page).fill(source)
+      await file(page).blur()
 
       await page.locator('[data-hole=who]').click()
       await page.getByRole('button', { name: 'じぶんのことば' }).click()

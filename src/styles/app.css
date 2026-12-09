@@ -253,14 +253,17 @@ button.primary {
 .phrase {
   max-width: 100%;
 }
-/* 長い言葉は ボタンの中で折り返し、画面の外へ出さない */
+/* 短い言葉は折り返さない。長い言葉(.long)だけ、幅を超えたときに折り返して外へ出さない */
 .hole {
   min-width: 88px;
-  max-width: calc(100% - 2em);
-  white-space: normal;
+  max-width: 100%;
+  white-space: nowrap;
   margin-right: var(--s-1);
   border-color: var(--c-accent);
   line-height: var(--row);
+}
+.hole.long {
+  white-space: normal;
 }
 .hole.empty {
   border: var(--line) dashed var(--c-fog);

@@ -52,7 +52,8 @@ export function save(source: string): boolean {
 }
 
 export function fileName(title: string | null): string {
-  const base = (title ?? '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').trim()
+  // 長い題名で保存できなくならないように、40文字で切る
+  const base = [...(title ?? '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').trim()].slice(0, 40).join('').trim()
   return `${base || 'かくれんぼ'}.defogl.md`
 }
 

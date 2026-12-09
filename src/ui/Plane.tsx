@@ -34,7 +34,7 @@ export function Plane(props: { app: AppStore }) {
   }
   return (
     <div class="plane">
-      <p class="note">しかくの 中を ゆびで うごかして きめよう</p>
+      <p class="note">しかくの 中を ゆびで うごかして きめよう。やじるしキーでも うごかせるよ</p>
       <div class="plane-grid">
         <span class="end top">{up.right}</span>
         <span class="end left">{across.left}</span>

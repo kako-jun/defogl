@@ -92,6 +92,7 @@ await runChecks([
     async ({ open }) => {
       for (const how of ['ながく おす', 'なでる']) {
         const page = await open()
+        await page.clock.install()
         await choose(page, 'who', 'うさぎ')
         await choose(page, 'where', 'はこ')
         await choose(page, 'how', how)
@@ -106,7 +107,8 @@ await runChecks([
           await page.mouse.move(box.x + 10, box.y + box.height / 2)
           await page.mouse.down()
           if (how === 'なでる') await page.mouse.move(box.x + box.width - 10, box.y + box.height / 2, { steps: 8 })
-          else await page.waitForTimeout(750)
+          // 長押しは、ページの時計を進めて長押しの時間を越える(実際には待たない)
+          else await page.clock.runFor(700)
           await page.mouse.up()
         }
         assert.equal(await page.getByTestId('play-state').textContent(), 'のこり 0', how)

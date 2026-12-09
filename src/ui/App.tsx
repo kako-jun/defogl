@@ -1,4 +1,4 @@
-import { Show, createSignal } from 'solid-js'
+import { Show, createEffect, createSignal, onCleanup } from 'solid-js'
 import { canPlay, newSource } from '../kit/kakurenbo'
 import example from '../../examples/kakureru-neko.defogl.md?raw'
 import { Decide } from './Decide'
@@ -25,6 +25,14 @@ export function App() {
   let picker!: HTMLInputElement
   let filePane: HTMLDivElement | undefined
 
+  // 確認・知らせは、開いたら中のボタンにフォーカスを移し、Escape で閉じる
+  createEffect(() => {
+    if (!dialog()) return
+    queueMicrotask(() => document.querySelector<HTMLElement>('.dialog button')?.focus())
+    const close = (e: KeyboardEvent) => e.key === 'Escape' && setDialog(null)
+    document.addEventListener('keydown', close)
+    onCleanup(() => document.removeEventListener('keydown', close))
+  })
   const openFile = async (file: File) => {
     const text = decodeUtf8(await file.arrayBuffer())
     if (text === null) {

@@ -5,6 +5,9 @@ import { reading, shelfItem, type ItemId } from '../kit/kakurenbo'
 import { Words } from './Words'
 import type { AppStore } from './store'
 
+/** これより長い言葉は、穴の中で折り返してよい */
+const LONG = 14
+
 export const HOLES: ItemId[] = ['who', 'where', 'how', 'then']
 
 function Hole(props: { app: AppStore; id: ItemId }) {
@@ -31,6 +34,7 @@ function Hole(props: { app: AppStore; id: ItemId }) {
       classList={{
         empty: value().state === 'undefined',
         provisional: provisional(),
+        long: [...text()].length > LONG,
         open: props.app.selected() === props.id,
       }}
       data-hole={props.id}

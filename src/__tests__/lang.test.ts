@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { findItem, parse, readValue, sameValue } from '../lang/parse'
 import { acceptProvisional, addNegation, editorText, removeNegation, restoreEol, serialize, setValue, writeScale, writeText } from '../lang/write'
-import { decodeUtf8 } from '../ui/files'
+import { decodeUtf8, fileName } from '../ui/files'
 import example from '../../examples/kakureru-neko.defogl.md?raw'
 import language from '../../docs/language.md?raw'
 
@@ -144,6 +144,24 @@ describe('改行と BOM を残す', () => {
       expect(next.indexOf('\uFEFF')).toBeLessThanOrEqual(0)
     }
     expect(removeNegation('## a\r\n- y: 1\r\n  - 違う: 2', 'a', 'y', '2')).toBe('## a\r\n- y: 1')
+  })
+})
+
+describe('書き出しと ファイル名', () => {
+  it('? や ~ で始まる文字は、いつも「」で囲んで書く', () => {
+    for (const t of ['?3', '？', '~a', '～', '?']) {
+      expect(writeText(t)).toBe(`「${t}」`)
+      expect(readValue(writeText(t))).toEqual(text(t))
+    }
+  })
+  it('同じ値の 違う が重なっていたら、まとめて消す', () => {
+    expect(removeNegation('- x: ?\n  - 違う: a\n  - 違う: a\n  - 違う: b\n', null, 'x', 'a')).toBe('- x: ?\n  - 違う: b\n')
+  })
+  it('長い題名のファイル名は切る', () => {
+    const name = fileName('あ'.repeat(200))
+    expect([...name].length).toBeLessThan(60)
+    expect(name.endsWith('.defogl.md')).toBe(true)
+    expect(fileName('a/b')).toBe('a_b.defogl.md')
   })
 })
 

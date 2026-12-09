@@ -24,15 +24,32 @@ async function inspect(page, label) {
         return box.right > innerWidth + 0.5 || box.left < -0.5 || (scrolls && el.scrollWidth > el.clientWidth + 1)
       })
       .map((el) => `${el.tagName}.${el.className}`)
+    // 標準の短い語が、語の途中で割れていない(文字の行が1つだけ)
+    const lines = (el) => {
+      const tops = new Set()
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const range = document.createRange()
+        range.selectNodeContents(node)
+        for (const q of range.getClientRects()) tops.add(Math.round((q.top + q.bottom) / 2 / 10))
+      }
+      return tops.size
+    }
+    const broken = [...document.querySelectorAll('.hole, .chip-text, .word .pill, .option strong, .card p, .tag, .not-yet, .others button, .header h1')]
+      .filter(shown)
+      .filter((el) => !/\s/.test(el.textContent.trim()) && lines(el) > 1)
+      .map((el) => `${el.className} ${el.textContent}`)
     const guide = document.querySelector('[data-testid=guide]')
     const g = guide.getBoundingClientRect()
     return {
+      broken,
       small,
       wide,
       overflow: document.documentElement.scrollWidth - innerWidth,
       guideVisible: shown(guide) && g.top >= 0 && g.bottom <= innerHeight,
     }
   })
+  assert.deepEqual(result.broken, [], `${label}: 語の途中で割れている`)
   assert.deepEqual(result.small, [], `${label}: 小さい押す所`)
   assert.deepEqual(result.wide, [], `${label}: 横にはみ出す`)
   assert.ok(result.overflow <= 0, `${label}: 横スクロール`)

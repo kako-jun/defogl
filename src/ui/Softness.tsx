@@ -50,7 +50,11 @@ export function Softness(props: { app: AppStore }) {
           value={at() === undefined ? 50 : Math.round(at()! * 100)}
           onPointerDown={() => props.app.startStroke()}
           onInput={(e) => write(e.currentTarget)}
-          onPointerUp={() => props.app.endStroke()}
+          onPointerUp={(e) => {
+            // 未定のまま まん中を押したときは input が起きないので、ここで書く(同じ値なら書かない)
+            write(e.currentTarget)
+            props.app.endStroke()
+          }}
           onPointerCancel={() => props.app.endStroke()}
         />
         <span>{axis.right}</span>

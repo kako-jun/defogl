@@ -5,6 +5,7 @@ import {
   CORNERS, REQUIRED, SHELF, canPlay, choicesFor, missingForPlay, newSource, nothingDecided, reading, shelfItem,
   unknownItems,
 } from '../kit/kakurenbo'
+import { guideOf } from '../kit/guide'
 import example from '../../examples/kakureru-neko.defogl.md?raw'
 
 describe('棚', () => {
@@ -44,5 +45,18 @@ describe('棚', () => {
     expect(reading(doc, 'end')).toEqual({ state: 'undefined', memo: '分からない' })
     expect(choicesFor(doc, 'look').map((c) => c.value)).toContain('みけ')
     expect(choicesFor(parse(newSource()), 'look').map((c) => c.value)).not.toContain('みけ')
+  })
+})
+
+describe('案内', () => {
+  it('おまかせ・なし は あそべる条件を満たさず、案内で理由を言う', () => {
+    const base = ['who', 'where', 'count', 'how', 'then'].reduce(
+      (s, id) => setValue(s, shelfItem(id as never).scene, shelfItem(id as never).name, id === 'who' ? 'ねこ' : '1'),
+      newSource(),
+    )
+    const delegated = setValue(base, shelfItem('how').scene, 'どうすると', 'おまかせ')
+    expect(canPlay(parse(delegated))).toBe(false)
+    expect(guideOf(parse(delegated), false)).toBe('どうすると が おまかせ。この試作では えらんで あげられないので きめてね')
+    expect(guideOf(parse(setValue(base, shelfItem('how').scene, 'どうすると', 'なし')), false)).toContain('が なし')
   })
 })
