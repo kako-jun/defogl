@@ -1,0 +1,78 @@
+// 内容を勝手に変えない・失わない・知らせる
+
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import { VIEWPORTS, runChecks } from './lib.mjs'
+
+const file = (page) => page.getByRole('textbox', { name: 'ファイルの なかみ' })
+const dialog = (page) => page.getByRole('alertdialog')
+const stored = (page) => page.evaluate(() => localStorage.getItem('defogl.source'))
+const pick = (page, bytes) =>
+  page.locator('input[type=file]').setInputFiles({ name: 'a.md', mimeType: 'text/markdown', buffer: Buffer.from(bytes) })
+const drop = (page, text) =>
+  page.evaluate((body) => {
+    const data = new DataTransfer()
+    data.items.add(new File([body], 'a.md'))
+    document.querySelector('.file').dispatchEvent(new DragEvent('drop', { dataTransfer: data, bubbles: true }))
+  }, text)
+
+await runChecks([
+  [
+    'CRLF と BOM は、ひらく・手書き・ほぞん で残る。UTF-8 でないファイルは読まない',
+    async ({ open }) => {
+      const page = await open()
+      const source = '\uFEFF# t\r\n\r\n## はじまり\r\n- 誰が: ?\r\n- メモ: x\r\n'
+      await pick(page, source)
+      await page.waitForFunction((s) => localStorage.getItem('defogl.source') === s, source)
+      const text = await file(page).inputValue()
+      await file(page).fill(text.replace('- メモ: x', '- メモ: y'))
+      await file(page).blur()
+      const edited = source.replace('メモ: x', 'メモ: y')
+      assert.equal(await stored(page), edited)
+      const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'ほぞん' }).first().click()])
+      assert.equal(await readFile(await download.path(), 'utf8'), edited)
+
+      await pick(page, [0x82, 0xa0, 0x0a])
+      assert.match(await dialog(page).textContent(), /ひらけません/)
+      await dialog(page).getByRole('button', { name: 'とじる' }).click()
+      assert.equal(await stored(page), edited)
+    },
+  ],
+  [
+    '触った内容があるときだけ確認する。入力中に置いても もどせる',
+    async ({ open }) => {
+      const page = await open()
+      await page.getByRole('button', { name: 'みほん' }).click()
+      assert.equal(await dialog(page).count(), 0)
+      await file(page).click()
+      await file(page).fill('# じぶんの\n')
+      // 読み直しを待たずに、ファイルを置く
+      await drop(page, '# べつの\n')
+      await dialog(page).getByRole('button', { name: 'やめる' }).click()
+      assert.equal(await stored(page), '# じぶんの\n')
+      await file(page).click()
+      await file(page).fill('# じぶんの 2\n')
+      await drop(page, '# べつの\n')
+      await dialog(page).getByRole('button', { name: 'ひらく' }).click()
+      assert.equal(await stored(page), '# べつの\n')
+      await page.getByRole('button', { name: 'もどす' }).click()
+      assert.equal(await stored(page), '# じぶんの 2\n')
+    },
+  ],
+  [
+    '残せないときは、どの幅でも知らせる',
+    async ({ open }) => {
+      for (const viewport of VIEWPORTS) {
+        const page = await open({ viewport })
+        await page.addInitScript(() => {
+          Storage.prototype.setItem = () => {
+            throw new Error('full')
+          }
+        })
+        await page.reload()
+        assert.ok(await page.locator('.guide .warn').isVisible(), `${viewport.width}`)
+        assert.match(await page.locator('.guide .warn').textContent(), /のこせません/)
+      }
+    },
+  ],
+])

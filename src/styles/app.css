@@ -103,6 +103,10 @@ h2 {
   background: var(--c-surface);
   border-block: var(--line) solid var(--c-line);
 }
+.guide .warn {
+  background: var(--c-warn-bg);
+  padding: 0 var(--s-2);
+}
 .decide {
   grid-area: decide;
   min-height: 0;

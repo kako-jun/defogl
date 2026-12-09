@@ -3,7 +3,9 @@
 import { For, Show, createEffect, createMemo, createSignal, on, onCleanup, type JSX } from 'solid-js'
 import { shelfIdOf } from '../kit/kakurenbo'
 import { ATTR_LINE, ITEM_LINE, parse } from '../lang/parse'
+import { editorText, restoreEol } from '../lang/write'
 import type { Doc, Line } from '../lang/types'
+import { NOT_SAVED, SAVED } from './files'
 import type { AppStore } from './store'
 
 /** 書き終わってから読み直すまでの時間 */
@@ -61,8 +63,10 @@ export function FilePanel(props: {
     if (timer === undefined) return
     clearTimeout(timer)
     timer = undefined
-    props.app.commit(draft())
+    // 入力欄は改行を LF にするので、元の改行の形と BOM を戻す
+    props.app.commit(restoreEol(props.app.source(), draft()))
   }
+  props.app.registerFlush(flush)
   const typed = (value: string) => {
     setDraft(value)
     clearTimeout(timer)
@@ -70,6 +74,7 @@ export function FilePanel(props: {
   }
   onCleanup(() => {
     flush()
+    props.app.registerFlush(() => {})
     props.app.endStroke()
   })
 
@@ -103,7 +108,7 @@ export function FilePanel(props: {
         行を おすと その場所が 光るよ。
         <Show when={props.wide}> ここは 書きかえられます。ファイルを ここに おいても ひらけます。</Show>
         {' '}
-        {props.app.saved() ? 'このブラウザに じどうで のこります' : 'このブラウザには のこせません。ほぞん してね'}
+        {props.app.saved() ? SAVED : NOT_SAVED}
       </p>
       <Show when={problems() > 0}>
         <p class="note">
@@ -150,7 +155,7 @@ export function FilePanel(props: {
               ref={area}
               aria-label="ファイルの なかみ"
               spellcheck={false}
-              value={draft()}
+              value={editorText(draft())}
               onFocus={() => props.app.startStroke()}
               onInput={(e) => typed(e.currentTarget.value)}
               onBlur={() => {

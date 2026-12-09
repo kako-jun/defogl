@@ -5,7 +5,7 @@ import { createEffect, createMemo, createSignal } from 'solid-js'
 import { itemOf, newSource, reading, shelfItem, type ItemId } from '../kit/kakurenbo'
 import { parse, readValue, sameValue } from '../lang/parse'
 import { acceptProvisional, addNegation, removeNegation, setValue, writeValue } from '../lang/write'
-import { loadSaved, save } from './files'
+import { loadBase, loadSaved, save, saveBase } from './files'
 
 /** もどせる手数 */
 export const UNDO_LIMIT = 10
@@ -15,6 +15,10 @@ export function createAppStore() {
   /** このブラウザに残せているか */
   const [saved, setSaved] = createSignal(true)
   createEffect(() => setSaved(save(source())))
+  const [base, setBase] = createSignal(loadBase() ?? newSource())
+  createEffect(() => saveBase(base()))
+  /** ファイル欄の、まだ読み直していない入力を反映する */
+  let flusher = () => {}
   const doc = createMemo(() => parse(source()))
   /** いま左で開いている項目 */
   // 同じ項目をもう一度押しても、景色の枠がまた光るように、同じ値でも知らせる
@@ -40,10 +44,21 @@ export function createAppStore() {
     setSelected,
     commit,
     saved,
-    /** 別の内容に入れ替える(ひらく・みほん・あたらしく) */
+    registerFlush(fn: () => void) {
+      flusher = fn
+    },
+    flush: () => flusher(),
+    /** 本人が いまの内容を触ったか */
+    touched: () => source() !== base(),
+    /** 別の内容に入れ替える(ひらく・みほん・あたらしく)。入力中でも「もどす」で戻れる */
     load(next: string) {
+      flusher()
+      const stroking = stroke !== 'none'
+      stroke = 'none'
       setSelected(null)
       commit(next)
+      setBase(next)
+      stroke = stroking ? 'start' : 'none'
     },
     canUndo: () => history().length > 0,
     undo() {

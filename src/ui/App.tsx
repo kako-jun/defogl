@@ -5,7 +5,7 @@ import { Decide } from './Decide'
 import { FilePanel } from './FilePanel'
 import { Guide, guideText } from './Guide'
 import { Preview } from './Preview'
-import { download, fileName } from './files'
+import { NOT_SAVED, SAVED, decodeUtf8, download, fileName } from './files'
 import { SHORT, WIDE, useMedia } from './media'
 import { createPlayer, howToPlay } from './player'
 import { createAppStore } from './store'
@@ -20,11 +20,32 @@ export function App() {
   /** 利用者が開け閉めするまでは、画面の大きさで決める */
   const [fileChoice, setFileChoice] = createSignal<boolean | null>(null)
   const fileOpen = () => fileChoice() ?? (wide() && !short())
-  const [confirming, setConfirming] = createSignal(false)
+  /** 確認(ok と run がある)か、知らせ */
+  const [dialog, setDialog] = createSignal<{ message: string; ok?: string; run?: () => void } | null>(null)
   let picker!: HTMLInputElement
   let filePane: HTMLDivElement | undefined
 
-  const openFile = async (file: File) => app.load(await file.text())
+  const openFile = async (file: File) => {
+    const text = decodeUtf8(await file.arrayBuffer())
+    if (text === null) {
+      setDialog({ message: 'この ファイルは ひらけません。UTF-8 の 文字の ファイルを えらんでね' })
+      return
+    }
+    // 本人が触っていた内容は、確かめてから入れ替える
+    replace(text, 'いまの ないようを けして、えらんだ ファイルを ひらきます。いい？', 'ひらく', () => {})
+  }
+  const replace = (next: string, message: string, ok: string, after: () => void, always = false) => {
+    app.flush()
+    const run = () => {
+      app.load(next)
+      after()
+    }
+    if (always || app.touched()) setDialog({ message, ok, run })
+    else run()
+  }
+  const closeOnNarrow = () => {
+    if (!wide()) setFileChoice(false)
+  }
   const toggleFile = (open: boolean) => {
     setFileChoice(open)
     if (open) queueMicrotask(() => filePane?.scrollIntoView({ block: 'nearest' }))
@@ -49,14 +70,22 @@ export function App() {
     <>
       <button
         type="button"
-        onClick={() => {
-          app.load(example)
-          if (!wide()) setFileChoice(false)
-        }}
+        onClick={() => replace(example, 'いまの ないようを けして、みほんを ひらきます。いい？', 'みほんを ひらく', closeOnNarrow)}
       >
         みほん
       </button>
-      <button type="button" onClick={() => setConfirming(true)}>
+      <button
+        type="button"
+        onClick={() =>
+          replace(
+            newSource(),
+            'いまの ないようを けして、ぜんぶ ? から はじめます。いい？',
+            'あたらしく する',
+            closeOnNarrow,
+            true,
+          )
+        }
+      >
         あたらしく
       </button>
     </>
@@ -116,7 +145,7 @@ export function App() {
           </Show>
         </Show>
       </header>
-      <Guide text={guideText(app, player.game() !== null)} />
+      <Guide text={guideText(app, player.game() !== null)} saved={app.saved()} />
       <Decide app={app} showMissing={asked()} />
       <div class="right">
         <div class="preview-pane">
@@ -132,7 +161,7 @@ export function App() {
             <Show when={wide() && !short()}>
               <div class="file-closed">
                 {fileButton('ファイルを見る')}
-                <span class="note">このブラウザに じどうで のこります</span>
+                <span class="note">{app.saved() ? SAVED : NOT_SAVED}</span>
               </div>
             </Show>
           }
@@ -173,7 +202,7 @@ export function App() {
         <footer class="footer">
           {undo()}
           {openAndSave()}
-          <span class="note">このブラウザに じどうで のこります</span>
+          <span class="note">{app.saved() ? SAVED : NOT_SAVED}</span>
         </footer>
       </Show>
       <input
@@ -187,28 +216,32 @@ export function App() {
           e.currentTarget.value = ''
         }}
       />
-      <Show when={confirming()}>
-        <div class="dialog-back">
-          <div class="dialog" role="alertdialog" aria-label="あたらしく する">
-            <p>いまの ないようを けして、ぜんぶ ? から はじめます。いい？</p>
-            <div class="row">
-              <button
-                type="button"
-                class="primary"
-                onClick={() => {
-                  app.load(newSource())
-                  setConfirming(false)
-                  if (!wide()) setFileChoice(false)
-                }}
-              >
-                あたらしく する
-              </button>
-              <button type="button" onClick={() => setConfirming(false)}>
-                やめる
-              </button>
+      <Show when={dialog()}>
+        {(d) => (
+          <div class="dialog-back">
+            <div class="dialog" role="alertdialog" aria-label="かくにん">
+              <p>{d().message}</p>
+              <div class="row">
+                <Show when={d().ok}>
+                  <button
+                    type="button"
+                    class="primary"
+                    onClick={() => {
+                      const run = d().run
+                      setDialog(null)
+                      run?.()
+                    }}
+                  >
+                    {d().ok}
+                  </button>
+                </Show>
+                <button type="button" onClick={() => setDialog(null)}>
+                  {d().ok ? 'やめる' : 'とじる'}
+                </button>
+              </div>
             </div>
           </div>
-        </div>
+        )}
       </Show>
     </div>
   )

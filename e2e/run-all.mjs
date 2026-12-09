@@ -5,7 +5,7 @@ import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 
 const failed = []
-for (const suite of ['layout', 'flow', 'motion']) {
+for (const suite of ['layout', 'flow', 'safety', 'motion']) {
   console.log(`\n===== e2e: ${suite} =====`)
   const file = fileURLToPath(new URL(`./${suite}.e2e.mjs`, import.meta.url))
   if (spawnSync(process.execPath, [file], { stdio: 'inherit' }).status !== 0) failed.push(suite)

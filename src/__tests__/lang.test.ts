@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { findItem, parse, readValue, sameValue } from '../lang/parse'
 import { acceptProvisional, addNegation, editorText, removeNegation, restoreEol, serialize, setValue, writeScale, writeText } from '../lang/write'
+import { decodeUtf8 } from '../ui/files'
 import example from '../../examples/kakureru-neko.defogl.md?raw'
 import language from '../../docs/language.md?raw'
 
@@ -143,5 +144,14 @@ describe('改行と BOM を残す', () => {
       expect(next.indexOf('\uFEFF')).toBeLessThanOrEqual(0)
     }
     expect(removeNegation('## a\r\n- y: 1\r\n  - 違う: 2', 'a', 'y', '2')).toBe('## a\r\n- y: 1')
+  })
+})
+
+describe('ファイルの文字コード', () => {
+  it('UTF-8 は BOM を残して読み、それ以外は読まない', () => {
+    expect(decodeUtf8(new Uint8Array([0xef, 0xbb, 0xbf, 0x61]))).toBe('\uFEFFa')
+    // Shift_JIS の「あ」と、UTF-16
+    expect(decodeUtf8(new Uint8Array([0x82, 0xa0]))).toBeNull()
+    expect(decodeUtf8(new Uint8Array([0x61, 0x00]))).toBeNull()
   })
 })
