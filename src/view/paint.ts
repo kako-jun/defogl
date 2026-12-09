@@ -8,7 +8,17 @@ import type { Draw } from './scene'
 
 /** 重ねる順。隠れ場所は子たちの手前に描いて、体を隠す */
 function layer(d: Draw): number {
+  if (d.over) return 20 + baseLayer(d)
+  if (d.front) return d.type === 'glow' ? 2.5 : d.type === 'bubble' ? 3.8 : 3.5
+  return baseLayer(d)
+}
+
+function baseLayer(d: Draw): number {
   switch (d.type) {
+    case 'glow':
+    case 'bubble':
+    case 'hanamaru':
+      return 5
     case 'fog':
       return d.clearing ? 8 : d.item === 'where' ? 0 : 4
     case 'character':
@@ -61,6 +71,49 @@ function fitText(
 
 function paintOne(ctx: CanvasRenderingContext2D, d: Draw, colors: Colors, font: string) {
   switch (d.type) {
+    case 'bubble': {
+      ctx.font = `700 28px ${font}`
+      const w = Math.min(220, ctx.measureText(d.text).width + 28)
+      const box = { x: Math.min(d.x - w / 2, WIDTH - w - 4), y: d.y - 22, w, h: 44 }
+      ctx.fillStyle = colors.text
+      roundRect(ctx, box, 18)
+      ctx.fill()
+      fitText(ctx, d.text, box, 28, colors.bg, font)
+      break
+    }
+    case 'glow':
+      ctx.strokeStyle = colors.accent
+      ctx.lineWidth = 5
+      ctx.beginPath()
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2
+        ctx.moveTo(d.x + Math.cos(a) * d.r, d.y + Math.sin(a) * d.r)
+        ctx.lineTo(d.x + Math.cos(a) * (d.r + 16), d.y + Math.sin(a) * (d.r + 16))
+      }
+      ctx.stroke()
+      break
+    case 'hanamaru': {
+      const { x, y } = center(d.rect)
+      ctx.strokeStyle = colors['art-pink']
+      ctx.lineWidth = 8
+      ctx.lineCap = 'round'
+      ctx.beginPath()
+      for (let i = 0; i <= 200; i++) {
+        const t = i / 200
+        const r = 6 + t * 46
+        const a = t * Math.PI * 6
+        ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r)
+      }
+      ctx.stroke()
+      ctx.beginPath()
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2
+        ctx.moveTo(x + Math.cos(a - 0.39) * 58, y + Math.sin(a - 0.39) * 58)
+        ctx.quadraticCurveTo(x + Math.cos(a) * 94, y + Math.sin(a) * 94, x + Math.cos(a + 0.39) * 58, y + Math.sin(a + 0.39) * 58)
+      }
+      ctx.stroke()
+      break
+    }
     case 'spot':
       paintSpot(ctx, d.rect, d.place, colors)
       break

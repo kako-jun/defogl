@@ -1,10 +1,17 @@
 // つぎにやること(常に表示する)
 
-import { missingForPlay, nothingDecided, shelfItem } from '../kit/kakurenbo'
+import { missingForPlay, nothingDecided, reading, shelfItem } from '../kit/kakurenbo'
 import type { AppStore } from './store'
 
-export function guideText(app: AppStore): string {
+export function guideText(app: AppStore, playing: boolean): string {
   const doc = app.doc()
+  if (playing) {
+    const who = reading(doc, 'who')
+    const how = reading(doc, 'how')
+    const target = who.state === 'value' ? who.text : 'みんな'
+    const action = how.state === 'value' ? how.text : ''
+    return `${target}を さがそう（${action}）。きめなおすと はじめから`
+  }
   if (nothingDecided(doc)) return 'おはなしの あなを うめてみよう。ぼやけている所を さわっても いいよ'
   const missing = missingForPlay(doc)
   if (missing.length > 0) {

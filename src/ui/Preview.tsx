@@ -3,8 +3,10 @@ import { SHELF, reading, shelfItem, type ItemId } from '../kit/kakurenbo'
 import { readColors } from '../view/colors'
 import { HEIGHT, WIDTH, type Rect } from '../view/layout'
 import { paintScene } from '../view/paint'
-import { buildScene, describeScene } from '../view/scene'
+import { buildScene, describeScene, type Region } from '../view/scene'
+import { remaining } from '../play/game'
 import { REDUCED_MOTION, useMedia } from './media'
+import type { Player } from './player'
 import type { AppStore } from './store'
 
 /** 絵の中の配置を決める種(編集中は固定) */
@@ -19,7 +21,58 @@ export const place = (r: Rect) => ({
   height: `${(r.h / HEIGHT) * 100}%`,
 })
 
-export function Preview(props: { app: AppStore }) {
+/** 長押しとみなす時間と、なでたとみなす距離 */
+const HOLD_MS = 600
+const STROKE_PX = 60
+
+/** 遊んでいる間の隠れ場所: さわる・ながくおす・なでる */
+function SpotButton(props: { player: Player; spot: number; rect: Rect }) {
+  let timer: number | undefined
+  let last: { x: number; y: number } | null = null
+  let travelled = 0
+  const stop = () => {
+    clearTimeout(timer)
+    last = null
+  }
+  const press = () => {
+    clearTimeout(timer)
+    timer = window.setTimeout(() => props.player.act(props.spot, 'hold'), HOLD_MS)
+  }
+  onCleanup(stop)
+  return (
+    <button
+      type="button"
+      class="hit spot"
+      style={place(props.rect)}
+      data-spot={props.spot}
+      aria-label={`かくれ場所 ${props.spot + 1}`}
+      onClick={() => props.player.act(props.spot, 'tap')}
+      onPointerDown={(e) => {
+        last = { x: e.clientX, y: e.clientY }
+        travelled = 0
+        press()
+      }}
+      onPointerMove={(e) => {
+        if (!last) return
+        travelled += Math.hypot(e.clientX - last.x, e.clientY - last.y)
+        last = { x: e.clientX, y: e.clientY }
+        if (travelled > 20) clearTimeout(timer)
+        if (travelled >= STROKE_PX) {
+          travelled = 0
+          props.player.act(props.spot, 'stroke')
+        }
+      }}
+      onPointerUp={stop}
+      onPointerLeave={stop}
+      onPointerCancel={stop}
+      onKeyDown={(e) => e.key === 'Enter' && !e.repeat && press()}
+      onKeyUp={() => clearTimeout(timer)}
+      onContextMenu={(e) => e.preventDefault()}
+    />
+  )
+}
+
+export function Preview(props: { app: AppStore; player: Player }) {
   let canvas!: HTMLCanvasElement
   const reduced = useMedia(REDUCED_MOTION)
   const clearing: Partial<Record<ItemId, number>> = {}
@@ -33,7 +86,15 @@ export function Preview(props: { app: AppStore }) {
     wasUndefined = next
   })
 
-  const regions = createMemo(() => buildScene(props.app.doc(), { time: 0, seed: EDIT_SEED }).regions)
+  // 押せる所。中身が同じなら作り直さない(押している途中のボタンを消さないため)
+  const regions = createMemo<Region[]>(
+    () => {
+      const game = props.player.game()
+      return buildScene(props.app.doc(), { time: game?.startedAt ?? 0, seed: EDIT_SEED, game }).regions
+    },
+    [],
+    { equals: (a, b) => JSON.stringify(a) === JSON.stringify(b) },
+  )
 
   onMount(() => {
     const ctx = canvas.getContext('2d')!
@@ -41,6 +102,7 @@ export function Preview(props: { app: AppStore }) {
     const font = getComputedStyle(document.body).fontFamily
     let frame = 0
     const draw = () => {
+      props.player.tick(now())
       const width = Math.round(canvas.clientWidth * devicePixelRatio)
       const height = Math.round((width * HEIGHT) / WIDTH)
       if (width > 0) {
@@ -55,6 +117,7 @@ export function Preview(props: { app: AppStore }) {
           reducedMotion: reduced(),
           selected: props.app.selected(),
           clearing,
+          game: props.player.game(),
         })
         paintScene(ctx, scene.draws, colors, font)
       }
@@ -68,19 +131,26 @@ export function Preview(props: { app: AppStore }) {
     <div class="stage">
       <canvas ref={canvas} aria-hidden="true" />
       <For each={regions()}>
-        {(region) => (
-          <button
-            type="button"
-            class="hit"
-            style={place(region.rect)}
-            data-item={region.item}
-            aria-label={`${shelfItem(region.item).label}を きめる`}
-            onClick={() => props.app.setSelected(region.item)}
-          />
-        )}
+        {(region) =>
+          region.spot === undefined ? (
+            <button
+              type="button"
+              class="hit"
+              style={place(region.rect)}
+              data-item={region.item}
+              aria-label={`${shelfItem(region.item).label}を きめる`}
+              onClick={() => props.app.setSelected(region.item)}
+            />
+          ) : (
+            <SpotButton player={props.player} spot={region.spot} rect={region.rect} />
+          )
+        }
       </For>
       <p class="sr-only" data-testid="scene-text">
         {describeScene(props.app.doc())}
+      </p>
+      <p class="sr-only" aria-live="polite" data-testid="play-state">
+        {props.player.game() ? `のこり ${remaining(props.player.game()!)}` : ''}
       </p>
     </div>
   )

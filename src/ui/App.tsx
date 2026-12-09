@@ -1,5 +1,5 @@
 import { Show, createSignal } from 'solid-js'
-import { newSource } from '../kit/kakurenbo'
+import { canPlay, newSource } from '../kit/kakurenbo'
 import example from '../../examples/kakureru-neko.defogl.md?raw'
 import { Decide } from './Decide'
 import { FilePanel } from './FilePanel'
@@ -7,12 +7,16 @@ import { Guide, guideText } from './Guide'
 import { Preview } from './Preview'
 import { download, fileName } from './files'
 import { SHORT, WIDE, useMedia } from './media'
+import { createPlayer, howToPlay } from './player'
 import { createAppStore } from './store'
 
 export function App() {
   const app = createAppStore()
   const wide = useMedia(WIDE)
   const short = useMedia(SHORT)
+  const player = createPlayer(app)
+  /** 足りないまま「あそぶ」を押した */
+  const [asked, setAsked] = createSignal(false)
   /** 利用者が開け閉めするまでは、画面の大きさで決める */
   const [fileChoice, setFileChoice] = createSignal<boolean | null>(null)
   const fileOpen = () => fileChoice() ?? (wide() && !short())
@@ -57,6 +61,32 @@ export function App() {
       </button>
     </>
   )
+  const playButton = () => (
+    <Show
+      when={player.game()}
+      fallback={
+        <button
+          type="button"
+          class="play"
+          classList={{ primary: canPlay(app.doc()), notyet: !canPlay(app.doc()) }}
+          onClick={() => {
+            if (canPlay(app.doc())) {
+              setAsked(false)
+              app.setSelected(null)
+              player.start()
+              setFileChoice((open) => (wide() ? open : false))
+            } else setAsked(true)
+          }}
+        >
+          あそぶ
+        </button>
+      }
+    >
+      <button type="button" class="play" onClick={() => player.stop()}>
+        やめる
+      </button>
+    </Show>
+  )
   const fileButton = (label: string) => (
     <button type="button" aria-expanded={fileOpen()} onClick={() => toggleFile(!fileOpen())}>
       {label}
@@ -68,18 +98,33 @@ export function App() {
       <header class="header">
         <span class="brand">DEFOGL</span>
         <h1>{app.doc().title ?? 'かくれんぼ'}</h1>
-        <Show when={wide()} fallback={fileButton('ファイル')}>
+        <Show
+          when={wide()}
+          fallback={
+            <>
+              {fileButton('ファイル')}
+              {playButton()}
+            </>
+          }
+        >
           {undo()}
           {openAndSave()}
           {sampleAndNew()}
-          <Show when={short()}>{fileButton(fileOpen() ? 'ファイルを とじる' : 'ファイルを見る')}</Show>
+          <Show when={short()}>
+            {fileButton(fileOpen() ? 'ファイルを とじる' : 'ファイルを見る')}
+            {playButton()}
+          </Show>
         </Show>
       </header>
-      <Guide text={guideText(app)} />
-      <Decide app={app} showMissing={false} />
+      <Guide text={guideText(app, player.game() !== null)} />
+      <Decide app={app} showMissing={asked()} />
       <div class="right">
         <div class="preview-pane">
-          <Preview app={app} />
+          <Preview app={app} player={player} />
+          <div class="play-bar">
+            <p data-testid="how-to-play">{player.game() ? howToPlay(app.doc(), player.game()!) : ''}</p>
+            <Show when={wide() && !short()}>{playButton()}</Show>
+          </div>
         </div>
         <Show
           when={fileOpen()}

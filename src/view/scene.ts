@@ -2,7 +2,8 @@
 
 import { SHELF, SPOT_COUNT, reading, shelfItem, type FogKind, type ItemId, type Reading } from '../kit/kakurenbo'
 import type { Doc } from '../lang/types'
-import { ITEM_RECTS, SPOTS, center, type Rect } from './layout'
+import { remaining, rulesOf, type Friend, type Game } from '../play/game'
+import { END_CENTER, END_PANEL, ITEM_RECTS, SPOTS, center, type Rect } from './layout'
 import { seeded, shuffled } from './random'
 
 export type Who = 'cat' | 'rabbit' | 'ghost'
@@ -10,7 +11,13 @@ export type Who = 'cat' | 'rabbit' | 'ghost'
 export type Look = 'white' | 'black' | 'brown' | 'stripes' | 'calico' | 'plain' | 'unknown'
 export type Place = 'grass' | 'box' | 'tree'
 
-export type Draw =
+/** front=隠れ場所の手前、over=終わりの画面(いちばん上) */
+export type Draw = { front?: boolean; over?: boolean } & Shape
+
+type Shape =
+  | { type: 'bubble'; item: 'then'; x: number; y: number; text: string }
+  | { type: 'glow'; item: 'then'; x: number; y: number; r: number }
+  | { type: 'hanamaru'; item: 'end'; rect: Rect }
   | { type: 'spot'; item: 'where'; rect: Rect; place: Place }
   | {
       type: 'character'
@@ -43,6 +50,8 @@ export type Draw =
 export interface Region {
   item: ItemId
   rect: Rect
+  /** 遊んでいる間の隠れ場所 */
+  spot?: number
 }
 
 export interface Scene {
@@ -60,6 +69,8 @@ export interface SceneOptions {
   selected?: ItemId | null
   /** 晴れ始めた時刻(秒) */
   clearing?: Partial<Record<ItemId, number>>
+  /** 遊んでいるとき */
+  game?: Game | null
 }
 
 export const CLEAR_SECONDS = 0.6
@@ -130,6 +141,7 @@ export function buildScene(doc: Doc, options: SceneOptions): Scene {
   const { who, where, count, look, motion } = read
   const lookId = lookOf(look)
   const motionAt = motion.state === 'value' ? motion.at : undefined
+  const game = options.game ?? null
 
   // 隠れ場所
   if (where.state === 'value') {
@@ -139,8 +151,10 @@ export function buildScene(doc: Doc, options: SceneOptions): Scene {
     }
   }
 
+  if (game) draws.push(...friendDraws(doc, game, time, fogPhase))
+
   // 隠れ場所にいる子たち。どの場所かは種で決まる
-  const n = count.state === 'value' ? (count.count ?? 0) : 0
+  const n = !game && count.state === 'value' ? (count.count ?? 0) : 0
   const places = shuffled([...Array(SPOT_COUNT).keys()], seeded(options.seed)).slice(0, n)
   places.forEach((spot, i) => {
     const r = SPOTS[spot]
@@ -169,16 +183,24 @@ export function buildScene(doc: Doc, options: SceneOptions): Scene {
     const r = ITEM_RECTS.who
     const move = wander(motionAt, time, 0)
     // 未定のもやは、下の項目ごとの描き方で決まった四角に出す
-    if (who.state !== 'undefined') {
+    if (!game && who.state !== 'undefined') {
       const at = { x: center(r).x + move.dx, y: center(r).y + 8 + move.dy, r: 48 }
       draws.push(...characterDraws(who, lookId, at, fogPhase))
     }
   }
 
+  if (game?.result === 'playing') SPOTS.forEach((rect, spot) => regions.push({ item: 'where', rect, spot }))
+
   for (const s of SHELF) {
     const value = read[s.id]
     const rect = ITEM_RECTS[s.id]
     if (value.state === 'null') continue
+    if (game) {
+      // 終わりの決まりは、終わりの画面で出す。決めて確かめた物は、上の段の表示だけ残す
+      if (s.id === 'end') continue
+      const hud = s.id === 'count' || s.id === 'name' || s.id === 'time'
+      if (!hud && value.state !== 'undefined' && !(value.state === 'value' && value.provisional)) continue
+    }
     regions.push({ item: s.id, rect })
 
     if (value.state === 'undefined') {
@@ -194,6 +216,14 @@ export function buildScene(doc: Doc, options: SceneOptions): Scene {
 
     if (value.state === 'delegate') {
       draws.push({ type: 'label', item: s.id, rect, text: `${s.label}: おまかせ`, place: 'middle' })
+    } else if (game && s.id === 'count') {
+      draws.push({ type: 'frame', item: 'count', rect })
+      draws.push({ type: 'text', item: 'count', rect, text: `のこり ${value.count ? remaining(game) : '？'}`, size: 36 })
+    } else if (game && s.id === 'time' && value.choice) {
+      const limit = rulesOf(doc).limit!
+      const left = Math.max(0, Math.ceil(limit - ((game.endedAt ?? time) - game.startedAt)))
+      draws.push({ type: 'frame', item: 'time', rect })
+      draws.push({ type: 'text', item: 'time', rect, text: `あと ${left}びょう`, size: 34 })
     } else {
       draws.push(...valueDraws(s.id, value, rect, lookId, time))
     }
@@ -216,7 +246,13 @@ export function buildScene(doc: Doc, options: SceneOptions): Scene {
     }
   }
 
-  if (options.selected) {
+  if (game && game.result !== 'playing') {
+    const end = endDraws(doc, game, fogPhase)
+    draws.push(...end.draws)
+    regions.push(...end.regions)
+  }
+
+  if (options.selected && !(game && options.selected === 'end')) {
     draws.push({ type: 'highlight', item: options.selected, rect: ITEM_RECTS[options.selected] })
   }
   return { draws, regions }
@@ -268,6 +304,105 @@ export function buildScene(doc: Doc, options: SceneOptions): Scene {
           : [tag]
     }
   }
+}
+
+const CRY: Record<Who, string> = { cat: 'にゃあ', rabbit: 'ぴょん', ghost: 'ばあ' }
+
+/** にげて移る秒数 */
+const FLEE_SECONDS = 0.5
+
+/** 遊んでいる間の子たち */
+function friendDraws(doc: Doc, game: Game, time: number, fogPhase: number): Draw[] {
+  const who = reading(doc, 'who')
+  const motion = reading(doc, 'motion')
+  const feel = reading(doc, 'feel')
+  const then = reading(doc, 'then')
+  const motionAt = motion.state === 'value' ? motion.at : undefined
+  const softness = feel.state === 'value' ? feel.at?.[0] : undefined
+  const look = lookOf(reading(doc, 'look'))
+  const rules = rulesOf(doc)
+  const known = whoOf(who)
+  const out: Draw[] = []
+  const draw = (at: Parameters<typeof characterDraws>[2], front: boolean) =>
+    out.push(...characterDraws(who, look, at, fogPhase).map((d) => ({ ...d, front })))
+  const wobble = (f: Friend) => squash(softness, f.touchedAt === null ? -1 : time - f.touchedAt)
+
+  for (const f of game.friends) {
+    const spot = SPOTS[f.spot]
+    const x = center(spot).x
+    if (f.foundAt !== null) {
+      // 見つかった子。「その場で ひかる」は顔を出して光り、ほかは全身で出てくる
+      const glow = rules.then === 'glow'
+      const y = spot.y + (glow ? 36 : 44)
+      if (glow) out.push({ type: 'glow', item: 'then', x, y, r: 44, front: true })
+      draw({ x, y, r: 27, clipBottom: glow ? spot.y + spot.h - 24 : undefined, ...wobble(f) }, true)
+      if (rules.then === 'cry') {
+        const text = known ? CRY[known] : who.state === 'value' ? who.text : ''
+        if (text) out.push({ type: 'bubble', item: 'then', x: x + 80, y: spot.y + 18, text, front: true })
+      } else if (rules.then === null && then.state === 'value') {
+        out.push({ type: 'bubble', item: 'then', x: x + 80, y: spot.y + 18, text: then.text, front: true })
+      }
+    } else if (f.fled && time - f.fled.at < FLEE_SECONDS) {
+      const p = Math.max(0, (time - f.fled.at) / FLEE_SECONDS)
+      const from = SPOTS[f.fled.from]
+      draw(
+        {
+          x: center(from).x + (x - center(from).x) * p,
+          y: from.y + 40 + (spot.y - from.y) * p - Math.sin(p * Math.PI) * 30,
+          r: 27,
+          clipBottom: Math.max(from.y, spot.y) + spot.h,
+          ...wobble(f),
+        },
+        true,
+      )
+    } else if (motionAt) {
+      // 隠れたまま、決めた動きで顔をのぞかせる。動きが未定なら、隠れたまま動かない
+      const [speed, roam] = motionAt
+      const phase = f.id * 1.9
+      const move = wander(motionAt, time, phase)
+      const peek = Math.abs(Math.sin(time * Math.PI * (0.15 + speed * 1.35) + phase)) * (10 + roam * 22)
+      draw({ x: x + move.dx, y: spot.y + 74 - peek, r: 27, clipBottom: spot.y + spot.h - 6, ...wobble(f) }, false)
+    }
+  }
+  return out
+}
+
+/** 終わりの画面 */
+function endDraws(doc: Doc, game: Game, fogPhase: number): { draws: Draw[]; regions: Region[] } {
+  const end = reading(doc, 'end')
+  const rules = rulesOf(doc)
+  const panel: Draw = { type: 'frame', item: 'end', rect: END_PANEL, over: true }
+  const line = (text: string, y: number, size: number): Draw => ({
+    type: 'text', item: 'end', rect: { x: END_PANEL.x, y, w: END_PANEL.w, h: 60 }, text, size, over: true,
+  })
+  if (game.result === 'timeup') return { draws: [panel, line('じかんぎれ', 270, 56)], regions: [] }
+  const found = line('ぜんぶ 見つけた', END_PANEL.y + 16, 38)
+  if (end.state === 'null') return { draws: [], regions: [] }
+  if (end.state === 'undefined') {
+    const rect = END_CENTER
+    const draws: Draw[] = [
+      panel,
+      found,
+      { type: 'fog', item: 'end', rect, kind: 'rule', alpha: 1, phase: fogPhase, over: true },
+      { type: 'dashed', item: 'end', rect, over: true },
+      { type: 'label', item: 'end', rect, text: `${shelfItem('end').label}？`, place: 'bottom', over: true },
+    ]
+    if (end.memo === '分からない') draws.push({ type: 'label', item: 'end', rect, text: 'わからない', place: 'top', over: true })
+    return { draws, regions: [{ item: 'end', rect }] }
+  }
+  const draws: Draw[] = [panel, found]
+  if (rules.end === 'stop') {
+    draws.push({ type: 'hanamaru', item: 'end', rect: END_CENTER, over: true }, line('おしまい', 400, 40))
+  } else if (rules.end === 'again') draws.push(line('もういちど かくれるよ', 270, 40))
+  else if (rules.end === 'more') draws.push(line('つぎは 1ぴき ふえるよ', 270, 40))
+  else if (end.state === 'delegate') draws.push(line('ぜんぶ見つけたら: おまかせ', 270, 30))
+  else draws.push({ type: 'tag', item: 'end', x: 400, y: 300, w: 400, text: end.text, over: true })
+  if (end.state === 'value' && end.provisional) {
+    draws.push({ type: 'stripes', item: 'end', rect: END_PANEL, over: true })
+    draws.push({ type: 'dashed', item: 'end', rect: END_PANEL, over: true })
+    draws.push({ type: 'label', item: 'end', rect: END_PANEL, text: 'かり', place: 'top', over: true })
+  }
+  return { draws, regions: [] }
 }
 
 /** 画面読み上げ向けの、プレビューの状態の文章 */

@@ -679,3 +679,31 @@ input[type='range'].unset {
 .dialog p {
   margin-bottom: var(--s-3);
 }
+
+/* 遊び */
+.play {
+  min-width: 80px;
+}
+.play.notyet {
+  border-style: dashed;
+  color: var(--c-text-sub);
+}
+.play-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--s-3);
+}
+.play-bar p {
+  flex: 1;
+  padding: 0 var(--s-2);
+}
+.play-bar p:empty {
+  padding: 0;
+}
+.stage .hit.spot {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
