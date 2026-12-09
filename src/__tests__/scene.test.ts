@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { SHELF, newSource, shelfItem, type ItemId } from '../kit/kakurenbo'
 import { parse } from '../lang/parse'
 import { addNegation, setValue } from '../lang/write'
-import { buildScene, describeScene, type Draw } from '../view/scene'
+import { buildScene, describeScene, labelled, type Draw } from '../view/scene'
 import example from '../../examples/kakureru-neko.defogl.md?raw'
 
 const options = { time: 1.25, seed: 1 }
@@ -11,34 +11,58 @@ const set = (source: string, id: ItemId, value: string) =>
 const scene = (source: string) => buildScene(parse(source), options)
 const of = (draws: Draw[], item: ItemId) => draws.filter((d) => d.item === item)
 const types = (draws: Draw[], item: ItemId) => of(draws, item).map((d) => d.type)
+const peeking = (draws: Draw[]) => draws.filter((d) => d.type === 'character' && d.clipBottom !== undefined)
+const labelTexts = (draws: Draw[]) => draws.flatMap((d) => (d.type === 'label' ? [d.text] : []))
+
+const decided: [ItemId, string][] = [
+  ['who', 'ねこ'], ['name', 'たま'], ['where', '草むら'], ['count', '3'], ['look', 'しろ'], ['time', '30びょう'],
+  ['motion', 'ゆっくり→すばやい 0.5 × じっと→うろうろ 0.5'], ['how', 'さわる'], ['then', '鳴いて出てくる'],
+  ['feel', 'かたい→やわらかい 0.5'], ['end', 'おしまい'],
+]
+const all = (values: [ItemId, string][]) => values.reduce((s, [id, v]) => set(s, id, v), newSource())
 
 describe('描く物の一覧', () => {
-  it('未定の項目には、もや・破線・札の3つが必ず付く', () => {
+  it('何も決めていないときの札は3つだけで、もや・破線・札がそろう', () => {
     const { draws } = scene(newSource())
-    for (const { id } of SHELF) {
+    expect(labelTexts(draws)).toEqual(['どこに？', '誰が？', '何びき？'])
+    for (const id of ['who', 'where', 'count'] as const) {
       expect(types(draws, id)).toEqual(expect.arrayContaining(['fog', 'dashed', 'label']))
+    }
+    // 形の無い項目は景色に出さない
+    for (const id of ['name', 'look', 'time', 'motion', 'how', 'then', 'feel', 'end'] as const) {
+      expect(of(draws, id)).toEqual([])
     }
     expect(draws.some((d) => d.type === 'character')).toBe(false)
   })
+  it('決めると、次に景色が変わる項目へ札が移る。見た目と動きは、誰かがいるときだけ', () => {
+    expect(labelled(parse(newSource()))).toEqual(['who', 'where', 'count'])
+    expect(labelled(parse(all([['where', 'はこ'], ['count', '1']])))).toEqual(['who'])
+    expect(labelled(parse(all([['who', 'ねこ']])))).toEqual(['where', 'count', 'look'])
+    expect(labelled(parse(all([['who', 'ねこ'], ['where', 'はこ'], ['count', '1']])))).toEqual(['look', 'motion'])
+  })
+  it('全部決めると、札も破線もなくなり、値の箱は残らない', () => {
+    const { draws } = scene(all(decided))
+    for (const type of ['label', 'dashed', 'fog', 'haze', 'panel']) expect(draws.map((d) => d.type)).not.toContain(type)
+    expect(draws.map((d) => d.type)).toEqual(expect.arrayContaining(['character', 'spot', 'clock', 'hand', 'bubble']))
+  })
   it('null の項目には何も出ない', () => {
-    let source = newSource()
-    for (const { id } of SHELF) source = set(source, id, 'なし')
-    const built = scene(source)
+    const built = scene(all(SHELF.map((s) => [s.id, 'なし'])))
     expect(built.draws).toEqual([])
     expect(built.regions).toEqual([])
+    expect(of(scene(set(newSource(), 'time', '~なし')).draws, 'time')).toEqual([])
   })
   it('仮置きには、縞と「かり」の札と破線', () => {
     const { draws } = scene(example)
     expect(types(draws, 'count')).toEqual(expect.arrayContaining(['stripes', 'dashed', 'label']))
     expect(of(draws, 'count').some((d) => d.type === 'label' && d.text === 'かり')).toBe(true)
-    expect(draws.filter((d) => d.type === 'character' && d.clipBottom !== undefined)).toHaveLength(3)
+    expect(peeking(draws)).toHaveLength(3)
   })
   it('おまかせ は文字の札だけ', () => {
-    expect(types(scene(set(newSource(), 'look', 'おまかせ')).draws, 'look')).toEqual(['label'])
+    expect(types(scene(set(newSource(), 'who', 'おまかせ')).draws, 'who')).toEqual(['label'])
   })
   it('じぶんのことばは名札で、似た絵で代用しない', () => {
     const { draws } = scene(set(newSource(), 'who', 'りゅう'))
-    expect(of(draws, 'who').map((d) => d.type)).toEqual(['tag'])
+    expect(types(draws, 'who')).toEqual(['tag'])
   })
   it('誰がが未定のとき、もやの大きさは候補や 違う によらず同じ', () => {
     const sources = [
@@ -57,8 +81,8 @@ describe('描く物の一覧', () => {
     expect(scene(newSource())).toEqual(scene(newSource()))
   })
   it('何びき を 5 にすると 5匹になり、影の群れは消える', () => {
-    const { draws } = scene(set(set(newSource(), 'who', 'ねこ'), 'count', '5'))
-    expect(draws.filter((d) => d.type === 'character' && d.clipBottom !== undefined)).toHaveLength(5)
+    const { draws } = scene(all([['who', 'ねこ'], ['count', '5']]))
+    expect(peeking(draws)).toHaveLength(5)
     expect(draws.some((d) => d.type === 'shadows')).toBe(false)
   })
   it('画面読み上げ向けの文章', () => {

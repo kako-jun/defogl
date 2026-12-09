@@ -1,7 +1,7 @@
 // 隠れる子たちと隠れ場所の絵(コードで描く図形)
 
 import type { Colors } from './colors'
-import { grain, roundRect } from './fog'
+import { mottle, roundRect } from './fog'
 import type { Rect } from './layout'
 import { seeded } from './random'
 import type { Look, Place, Who } from './scene'
@@ -64,7 +64,7 @@ const BASE: Record<Look, keyof Colors> = {
   brown: 'art-brown',
   stripes: 'art-white',
   calico: 'art-white',
-  plain: 'art-sky',
+  plain: 'art-hill-far',
   unknown: 'art-grain-2',
 }
 
@@ -114,7 +114,7 @@ export function paintCharacter(ctx: CanvasRenderingContext2D, c: CharacterShape,
       ctx.arc(r * 0.2, r * 1.3, r * 0.45, 0, Math.PI * 2)
       ctx.fill()
     } else if (look === 'unknown') {
-      grain(ctx, { x: -r * 1.5, y: -r * 2, w: r * 3, h: r * 3.8 }, colors, 11, 0)
+      mottle(ctx, { x: -r * 1.2, y: -r * 1.4, w: r * 2.4, h: r * 3 }, colors, 11)
     }
     ctx.restore()
   }

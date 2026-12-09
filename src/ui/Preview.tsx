@@ -76,6 +76,10 @@ export function Preview(props: { app: AppStore; player: Player }) {
   let canvas!: HTMLCanvasElement
   const reduced = useMedia(REDUCED_MOTION)
   const clearing: Partial<Record<ItemId, number>> = {}
+  let selectedAt = 0
+  createEffect(() => {
+    if (props.app.selected()) selectedAt = now()
+  })
   let wasUndefined: Partial<Record<ItemId, boolean>> | null = null
 
   // 未定でなくなった所は、もやが晴れる
@@ -116,6 +120,7 @@ export function Preview(props: { app: AppStore; player: Player }) {
           seed: EDIT_SEED,
           reducedMotion: reduced(),
           selected: props.app.selected(),
+          selectedAt,
           clearing,
           game: props.player.game(),
         })

@@ -18,8 +18,15 @@
 
 /* プレビューの絵の色(canvas が読む) */
 :root {
-  --c-art-sky: #1b1f29;
-  --c-art-ground: #232a2c;
+  --c-art-sky: #1e2348;
+  --c-art-sky-low: #52497a;
+  --c-art-star: #e8e6f5;
+  --c-art-moon: #f4ecd2;
+  --c-art-moon-shade: #e3d8b8;
+  --c-art-hill-far: #3a3f6b;
+  --c-art-hill: #2f4560;
+  --c-art-ground: #2f5254;
+  --c-art-ground-near: #294749;
   --c-art-line: #d9d4c8;
   --c-art-eye: #20222a;
   --c-art-white: #f1ede4;

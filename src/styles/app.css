@@ -262,6 +262,26 @@ button.primary {
 .hole.open {
   outline: 2px solid var(--c-accent);
 }
+/* 景色の外の短い一覧 */
+.others .row {
+  margin-top: var(--s-2);
+}
+.chip {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-color: var(--c-accent);
+}
+.chip.empty {
+  border: var(--line) dashed var(--c-fog);
+  color: var(--c-fog-text);
+}
+.chip.provisional {
+  border-style: dashed;
+}
+.chip[aria-pressed='true'] {
+  outline: 2px solid var(--c-accent);
+}
 .words-box {
   padding: var(--s-3);
   border: var(--line) solid var(--c-line);

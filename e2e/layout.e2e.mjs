@@ -48,9 +48,14 @@ await runChecks(
       await check('何も決めていない')
 
       // 決める欄のそれぞれ
-      for (const id of ['who', 'name', 'count', 'look', 'time', 'motion', 'how', 'then', 'feel', 'end']) {
-        await page.locator(`.hit[data-item=${id}]`).click()
-        await check(`決める欄 ${id}`)
+      const entries = [
+        ...['who', 'where', 'count'].map((id) => `.hit[data-item=${id}] >> nth=0`),
+        ...['how', 'then'].map((id) => `[data-hole=${id}]`),
+        ...['name', 'look', 'motion', 'feel', 'time', 'end'].map((id) => `[data-chip=${id}]`),
+      ]
+      for (const selector of entries) {
+        await page.locator(selector).click()
+        await check(`決める欄 ${selector}`)
       }
 
       // ファイル欄(狭い画面は全面に開くので、案内は隠れる)

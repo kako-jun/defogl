@@ -1,9 +1,10 @@
 // 描く物の一覧 → canvas
 
+import { paintBackdrop } from './backdrop'
 import { paintCharacter, paintSpot } from './character'
 import type { Colors } from './colors'
-import { paintDashed, paintFog, paintLabel, paintStripes, roundRect, softDot } from './fog'
-import { HEIGHT, WIDTH, center, type Rect } from './layout'
+import { outlinePath, paintDashed, paintFog, paintHaze, paintLabel, paintStripes, roundRect, softDot } from './fog'
+import { WIDTH, center, type Rect } from './layout'
 import type { Draw } from './scene'
 
 /** 重ねる順。隠れ場所は子たちの手前に描いて、体を隠す */
@@ -15,12 +16,12 @@ function layer(d: Draw): number {
 
 function baseLayer(d: Draw): number {
   switch (d.type) {
-    case 'glow':
-    case 'bubble':
-    case 'hanamaru':
-      return 5
+    case 'haze':
+      return -1
     case 'fog':
-      return d.clearing ? 8 : d.item === 'where' ? 0 : 4
+      return d.clearing ? 8 : d.item === 'where' ? 0 : d.style === 'rings' ? 0.5 : 4
+    case 'glow':
+      return 0.5
     case 'character':
       return 1
     case 'spot':
@@ -28,13 +29,15 @@ function baseLayer(d: Draw): number {
     case 'tag':
     case 'shadows':
       return 3
-    case 'frame':
-    case 'swatch':
-    case 'plane':
-    case 'ball':
-      return 4
+    case 'panel':
+    case 'hud':
     case 'clock':
+      return 4
     case 'text':
+    case 'hand':
+    case 'bubble':
+    case 'dash':
+    case 'hanamaru':
       return 5
     case 'stripes':
       return 6
@@ -71,6 +74,9 @@ function fitText(
 
 function paintOne(ctx: CanvasRenderingContext2D, d: Draw, colors: Colors, font: string) {
   switch (d.type) {
+    case 'haze':
+      paintHaze(ctx, d.alpha, d.phase, colors)
+      break
     case 'bubble': {
       ctx.font = `700 28px ${font}`
       const w = Math.min(220, ctx.measureText(d.text).width + 28)
@@ -123,25 +129,40 @@ function paintOne(ctx: CanvasRenderingContext2D, d: Draw, colors: Colors, font: 
     case 'fog':
       paintFog(ctx, d, colors)
       break
-    case 'shadows':
+    case 'shadows': {
+      const base = ctx.getTransform()
       for (const b of d.blobs) {
         ctx.globalAlpha = b.alpha
-        softDot(ctx, b.x, b.y, b.r * 1.25, colors.fog)
+        // 丸っこい影。耳などの形は出さない
+        ctx.translate(b.x, b.y)
+        ctx.scale(0.85, 1.1)
+        softDot(ctx, 0, 0, b.r * 1.35, colors['art-hill-far'])
+        ctx.setTransform(base)
       }
       break
-    case 'frame':
+    }
+    case 'panel':
       ctx.fillStyle = colors.surface
-      roundRect(ctx, { x: d.rect.x + 4, y: d.rect.y + 4, w: d.rect.w - 8, h: d.rect.h - 8 }, 14)
+      roundRect(ctx, d.rect, 28)
       ctx.fill()
       ctx.strokeStyle = colors.line
       ctx.lineWidth = 2
       ctx.stroke()
       break
+    case 'hud':
+      ctx.fillStyle = colors.surface
+      roundRect(ctx, d.rect, d.rect.h / 2)
+      ctx.fill()
+      ctx.strokeStyle = colors.line
+      ctx.lineWidth = 2
+      ctx.stroke()
+      fitText(ctx, d.text, d.rect, d.rect.h > 50 ? 36 : 28, colors.text, font)
+      break
     case 'dashed':
-      paintDashed(ctx, d.rect, colors)
+      paintDashed(ctx, d.rect, d.outline, colors)
       break
     case 'stripes':
-      paintStripes(ctx, d.rect, colors)
+      paintStripes(ctx, d.rect, d.outline, colors)
       break
     case 'label':
       paintLabel(ctx, d, colors, font)
@@ -160,36 +181,52 @@ function paintOne(ctx: CanvasRenderingContext2D, d: Draw, colors: Colors, font: 
     case 'text':
       fitText(ctx, d.text, d.rect, d.size, colors.text, font)
       break
-    case 'swatch': {
-      const { x, y } = center(d.rect)
-      paintCharacter(ctx, { who: d.who, look: d.look, x, y: y - 20, r: 40, clipBottom: y + 24, squashX: 1, squashY: 1 }, colors)
+    case 'hand': {
+      // 人さし指を立てた手。さわる=つつく、ながくおす=押したまま輪、なでる=左右
+      const dx = d.action === 'stroke' ? Math.sin(d.beat * Math.PI) * 20 : 0
+      const dy = d.action === 'tap' ? -Math.max(0, Math.sin(d.beat * Math.PI * 2)) * 14 : 0
+      if (d.action === 'hold') {
+        ctx.strokeStyle = colors.accent
+        ctx.lineWidth = 4
+        ctx.beginPath()
+        ctx.arc(d.x - 10, d.y - 30, 10 + d.beat * 8, 0, Math.PI * 2)
+        ctx.stroke()
+      }
+      ctx.translate(d.x + dx, d.y + dy)
+      ctx.rotate(-0.4)
+      ctx.fillStyle = colors['art-white']
+      ctx.strokeStyle = colors['art-eye']
+      ctx.lineWidth = 5
+      ctx.lineJoin = 'round'
+      // 先に全部の輪郭を引いてから塗ると、重なりが1つの手になる
+      const parts = [
+        { x: -13, y: -42, w: 17, h: 56 },
+        { x: 2, y: -8, w: 15, h: 30 },
+        { x: 15, y: -4, w: 15, h: 28 },
+        { x: -27, y: 4, w: 24, h: 17 },
+        { x: -13, y: 6, w: 43, h: 32 },
+      ]
+      for (const part of parts) {
+        roundRect(ctx, part, 8)
+        ctx.stroke()
+      }
+      for (const part of parts) {
+        roundRect(ctx, part, 8)
+        ctx.fill()
+      }
       break
     }
-    case 'plane': {
-      const box = { x: d.rect.x + 40, y: d.rect.y + 22, w: d.rect.w - 80, h: d.rect.w - 80 }
-      ctx.fillStyle = colors.surface
-      roundRect(ctx, box, 10)
-      ctx.fill()
-      ctx.strokeStyle = colors.line
-      ctx.lineWidth = 2
+    case 'dash':
+      ctx.strokeStyle = colors['art-line']
+      ctx.lineWidth = 5
+      ctx.lineCap = 'round'
+      ctx.beginPath()
+      for (const [dy, length] of [[-24, 30], [0, 44], [24, 26]]) {
+        ctx.moveTo(d.x - length, d.y + dy)
+        ctx.lineTo(d.x, d.y + dy)
+      }
       ctx.stroke()
-      ctx.fillStyle = colors.accent
-      ctx.beginPath()
-      ctx.arc(box.x + 12 + d.x * (box.w - 24), box.y + box.h - 12 - d.y * (box.h - 24), 11, 0, Math.PI * 2)
-      ctx.fill()
       break
-    }
-    case 'ball': {
-      const { x } = center(d.rect)
-      const floor = d.rect.y + 128
-      ctx.translate(x, floor)
-      ctx.scale(d.squashX, d.squashY)
-      ctx.fillStyle = colors.accent
-      ctx.beginPath()
-      ctx.arc(0, -46, 46, 0, Math.PI * 2)
-      ctx.fill()
-      break
-    }
     case 'clock': {
       const { x, y } = center(d.rect)
       ctx.strokeStyle = colors.text
@@ -203,19 +240,17 @@ function paintOne(ctx: CanvasRenderingContext2D, d: Draw, colors: Colors, font: 
       break
     }
     case 'highlight':
+      ctx.globalAlpha = d.alpha
       ctx.strokeStyle = colors.accent
       ctx.lineWidth = 5
-      roundRect(ctx, { x: d.rect.x + 2.5, y: d.rect.y + 2.5, w: d.rect.w - 5, h: d.rect.h - 5 }, 16)
+      outlinePath(ctx, { x: d.rect.x + 2.5, y: d.rect.y + 2.5, w: d.rect.w - 5, h: d.rect.h - 5 }, d.outline)
       ctx.stroke()
       break
   }
 }
 
 export function paintScene(ctx: CanvasRenderingContext2D, draws: Draw[], colors: Colors, font: string) {
-  ctx.fillStyle = colors['art-sky']
-  ctx.fillRect(0, 0, WIDTH, HEIGHT)
-  ctx.fillStyle = colors['art-ground']
-  ctx.fillRect(0, 300, WIDTH, HEIGHT - 300)
+  paintBackdrop(ctx, colors)
   for (const d of [...draws].sort((a, b) => layer(a) - layer(b))) {
     ctx.save()
     paintOne(ctx, d, colors, font)

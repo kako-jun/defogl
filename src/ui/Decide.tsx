@@ -11,6 +11,39 @@ import { Words } from './Words'
 import { NotYet, StateNote } from './common'
 import type { AppStore } from './store'
 
+/** 項目名と いまの値の短い札。押すと質問が出る */
+function Chip(props: { app: AppStore; id: ItemId }) {
+  const value = () => reading(props.app.doc(), props.id)
+  const text = () => {
+    const v = value()
+    const label = shelfItem(props.id).label
+    if (v.state === 'undefined') return `${label}？`
+    if (v.state === 'null') return `${label}: なし`
+    if (v.state === 'delegate') return `${label}: おまかせ`
+    return `${label}: ${v.at ? 'きめた' : v.text}`
+  }
+  const note = () => {
+    const v = value()
+    if (v.state === 'undefined') return v.memo === '分からない' ? 'わからない' : ''
+    return v.provisional ? 'かり' : ''
+  }
+  return (
+    <button
+      type="button"
+      class="chip"
+      classList={{ empty: value().state === 'undefined', provisional: note() === 'かり' }}
+      aria-pressed={props.app.selected() === props.id}
+      data-chip={props.id}
+      onClick={() => props.app.setSelected(props.id)}
+    >
+      {text()}
+      <Show when={note()}>
+        <span class="tag">{note()}</span>
+      </Show>
+    </button>
+  )
+}
+
 function ItemButtons(props: { app: AppStore; ids: ItemId[] }) {
   return (
     <div class="row">
@@ -32,7 +65,15 @@ export function Decide(props: { app: AppStore; showMissing: boolean }) {
     const id = props.app.selected()
     return id && !HOLES.includes(id) ? id : null
   }
-  const nulls = () => SHELF.filter((s) => reading(props.app.doc(), s.id).state === 'null').map((s) => s.id)
+  // 景色の中で形にならない項目。どうすると・どうなる は おはなし、何びき は景色の中にある
+  const others = () =>
+    SHELF.filter((s) => {
+      if (s.id === 'count') {
+        const state = reading(props.app.doc(), s.id).state
+        return state === 'null' || state === 'delegate'
+      }
+      return !HOLES.includes(s.id)
+    })
 
   // 開いた項目が見える所まで動かす
   createEffect(() => {
@@ -40,7 +81,7 @@ export function Decide(props: { app: AppStore; showMissing: boolean }) {
     if (!id) return
     queueMicrotask(() => {
       if (HOLES.includes(id)) scroller.scrollTo({ top: 0 })
-      else current.scrollIntoView({ block: 'nearest' })
+      else current.scrollIntoView({ block: 'start' })
     })
   })
 
@@ -53,6 +94,12 @@ export function Decide(props: { app: AppStore; showMissing: boolean }) {
         </section>
       </Show>
       <Story app={props.app} />
+      <section class="others">
+        <h2>ほかの きめること</h2>
+        <div class="row">
+          <For each={others()}>{(s) => <Chip app={props.app} id={s.id} />}</For>
+        </div>
+      </section>
       <section class="current" ref={current}>
         <h2>いま きめている こと</h2>
         <Show
@@ -94,12 +141,6 @@ export function Decide(props: { app: AppStore; showMissing: boolean }) {
           )}
         </Show>
       </section>
-      <Show when={nulls().length > 0}>
-        <section>
-          <h2>「ない」と きめた こと</h2>
-          <ItemButtons app={props.app} ids={nulls()} />
-        </section>
-      </Show>
       <Show when={unknownItems(props.app.doc()).length > 0}>
         <section class="unknown">
           <h2>この試作では えがけない こと</h2>

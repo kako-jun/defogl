@@ -17,7 +17,8 @@ export function createAppStore() {
   createEffect(() => setSaved(save(source())))
   const doc = createMemo(() => parse(source()))
   /** いま左で開いている項目 */
-  const [selected, setSelected] = createSignal<ItemId | null>(null)
+  // 同じ項目をもう一度押しても、景色の枠がまた光るように、同じ値でも知らせる
+  const [selected, setSelected] = createSignal<ItemId | null>(null, { equals: false })
   const [history, setHistory] = createSignal<string[]>([])
   /** 指で動かしている間は、まとめて1手にする */
   let stroke: 'none' | 'start' | 'moved' = 'none'
