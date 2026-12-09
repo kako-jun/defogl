@@ -29,10 +29,14 @@ export function readValue(input: string): ReadValue {
   return readBody(text)
 }
 
-/** 3.2 の 3〜6。`~` の後ろもここで読む */
+/** 3.2 の 3〜6 */
 function readBody(text: string): ReadValue {
   if (/^[~～]/.test(text)) {
-    return { value: readBody(text.slice(1).trim()).value, provisional: true }
+    // `~` の後ろは 2〜6 で読む。`~なし` は仮の null、文字の「なし」は `~「なし」`
+    const rest = text.slice(1).trim()
+    if (rest === 'なし') return { value: { kind: 'null' }, provisional: true }
+    if (rest === 'おまかせ') return { value: { kind: 'delegate' }, provisional: true }
+    return { value: readBody(rest).value, provisional: true }
   }
   if (text.length >= 2 && text.startsWith('「') && text.endsWith('」')) {
     return { value: { kind: 'text', text: text.slice(1, -1), broken: false }, provisional: false }

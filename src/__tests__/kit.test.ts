@@ -39,7 +39,7 @@ describe('棚', () => {
     const doc = parse(example)
     expect(reading(doc, 'name')).toMatchObject({ state: 'value', text: 'なし', choice: undefined })
     expect(reading(doc, 'count')).toMatchObject({ provisional: true, count: 3 })
-    expect(reading(doc, 'time')).toEqual({ state: 'null' })
+    expect(reading(doc, 'time')).toEqual({ state: 'null', provisional: false })
     expect(reading(doc, 'motion')).toMatchObject({ at: [0.3, 0.7] })
     expect(reading(doc, 'end')).toEqual({ state: 'undefined', memo: '分からない' })
     expect(choicesFor(doc, 'look').map((c) => c.value)).toContain('みけ')

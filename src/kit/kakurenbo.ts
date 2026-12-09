@@ -149,7 +149,7 @@ export function itemOf(doc: Doc, id: ItemId): Item | undefined {
 
 export type Reading =
   | { state: 'undefined'; memo: string }
-  | { state: 'null' }
+  | { state: 'null'; provisional: boolean }
   | { state: 'delegate'; provisional: boolean }
   | {
       state: 'value'
@@ -172,7 +172,7 @@ export function reading(doc: Doc, id: ItemId): Reading {
   if (!item) return { state: 'undefined', memo: '' }
   const { value, provisional } = item
   if (value.kind === 'undefined') return { state: 'undefined', memo: value.memo }
-  if (value.kind === 'null') return { state: 'null' }
+  if (value.kind === 'null') return { state: 'null', provisional }
   if (value.kind === 'delegate') return { state: 'delegate', provisional }
   const shelf = shelfItem(id)
   if (value.kind === 'scale') {

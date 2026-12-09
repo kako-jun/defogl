@@ -20,6 +20,12 @@ describe('値の読み方', () => {
     expect(readValue('「なし」')).toEqual(text('なし'))
     expect(readValue('「?」')).toEqual(text('?'))
   })
+  it('~なし は仮の null、文字の「なし」は ~「なし」', () => {
+    expect(readValue('~なし')).toEqual({ value: { kind: 'null' }, provisional: true })
+    expect(readValue('～なし')).toEqual({ value: { kind: 'null' }, provisional: true })
+    expect(readValue('~「なし」')).toEqual(text('なし', false, true))
+    expect(acceptProvisional('- a: ~なし', null, 'a')).toBe('- a: なし')
+  })
   it('連続値と2軸', () => {
     expect(readValue('かたい→やわらかい 0.8').value).toEqual({
       kind: 'scale',

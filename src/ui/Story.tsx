@@ -18,7 +18,7 @@ function Hole(props: { app: AppStore; id: ItemId }) {
   }
   const provisional = () => {
     const v = value()
-    return v.state === 'value' && v.provisional
+    return v.state !== 'undefined' && v.provisional
   }
   return (
     <button
