@@ -1,8 +1,8 @@
 // ファイルの出し入れと、このブラウザへの自動保存
 
-const KEY = 'defogl.source'
+const KEY = 'defogl:source'
 /** 最後に ひらいた・始めた内容。いまの内容がこれと違えば、本人が触っている */
-const BASE_KEY = 'defogl.base'
+const BASE_KEY = 'defogl:base'
 
 export function loadBase(): string | null {
   try {

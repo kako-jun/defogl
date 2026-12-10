@@ -6,7 +6,7 @@ import { VIEWPORTS, runChecks } from './lib.mjs'
 
 const file = (page) => page.getByRole('textbox', { name: 'ファイルの なかみ' })
 const dialog = (page) => page.getByRole('alertdialog')
-const stored = (page) => page.evaluate(() => localStorage.getItem('defogl.source'))
+const stored = (page) => page.evaluate(() => localStorage.getItem('defogl:source'))
 const pick = (page, bytes) =>
   page.locator('input[type=file]').setInputFiles({ name: 'a.md', mimeType: 'text/markdown', buffer: Buffer.from(bytes) })
 const drop = (page, text) =>
@@ -23,7 +23,7 @@ await runChecks([
       const page = await open()
       const source = '\uFEFF# t\r\n\r\n## はじまり\r\n- 誰が: ?\r\n- メモ: x\r\n'
       await pick(page, source)
-      await page.waitForFunction((s) => localStorage.getItem('defogl.source') === s, source)
+      await page.waitForFunction((s) => localStorage.getItem('defogl:source') === s, source)
       const text = await file(page).inputValue()
       await file(page).fill(text.replace('- メモ: x', '- メモ: y'))
       await file(page).blur()
@@ -127,7 +127,7 @@ await runChecks([
       const page = await open({ viewport: VIEWPORTS[0] })
       const long = 'とてもながいなまえのいきもの'.repeat(8)
       const source = `# ${long}\n## はじまり\n- 誰が: ${long}\n  - 違う: ${long}い\n- なまえ: ~${long}\n- どこに: ${long}\n- 何びき: 3\n## 見つけたとき\n- どうすると: ${long}\n- どうなる: ${long}\n- ${long}: 1\n`
-      await page.evaluate((s) => localStorage.setItem('defogl.source', s), source)
+      await page.evaluate((s) => localStorage.setItem('defogl:source', s), source)
       await page.reload()
       const check = async (label) => {
         const wide = await page.evaluate(() =>
