@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { runChecks } from './lib.mjs'
 
 const file = (page) => page.getByRole('textbox', { name: 'ファイルの なかみ' })
-const stored = (page) => page.evaluate(() => localStorage.getItem('defogl.source'))
+const stored = (page) => page.evaluate(() => localStorage.getItem('defogl:source'))
 const pick = (page, text) =>
   page.locator('input[type=file]').setInputFiles({ name: 'a.md', mimeType: 'text/markdown', buffer: Buffer.from(text) })
 
@@ -32,7 +32,7 @@ await runChecks([
       for (const edited of ['# 手で直した\n', '# もう一度直した\n']) {
         await pick(page, '# 1つめ\n')
         if (edited !== '# 手で直した\n') await page.getByRole('alertdialog').getByRole('button', { name: 'ひらく' }).click()
-        await page.waitForFunction(() => localStorage.getItem('defogl.source') === '# 1つめ\n')
+        await page.waitForFunction(() => localStorage.getItem('defogl:source') === '# 1つめ\n')
         await file(page).fill(edited)
         await file(page).blur()
         assert.equal(await stored(page), edited)
@@ -82,7 +82,7 @@ await runChecks([
       const page = await open()
       await file(page).fill('')
       await file(page).blur()
-      await page.waitForFunction(() => localStorage.getItem('defogl.source') === '')
+      await page.waitForFunction(() => localStorage.getItem('defogl:source') === '')
       await page.reload()
       assert.equal(await file(page).inputValue(), '')
     },
