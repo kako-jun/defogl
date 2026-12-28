@@ -8,7 +8,7 @@ Issue #3 の調査記録。確認日は **2026-12-28**。調査・記録のみ�
 | 項目 | 結果 |
 |---|---|
 | パッケージ名（crates.io / npm / PyPI） | 3件とも完全一致 `defogl` は **404（未登録）** だった |
-| ドメイン | `.com` / `.net` / `.dev` / `.app` は RDAP で **404（登録なし）**。`.org` / `.io` / `.jp` / `.co.jp` は RDAP の直接確認ができず **一部未確認**（下記。DNS は全て NXDOMAIN） |
+| ドメイン | `.com` / `.net` / `.dev` / `.app` は RDAP で **404（登録レコードなし）**。`.org` / `.io` / `.jp` / `.co.jp` は RDAP の直接確認ができず **一部未確認**（下記。DNS は全て NXDOMAIN） |
 | 商標（日本・米国） | 一般 Web 検索で確認できた範囲では完全一致 `DEFOGL` の商標は **見当たらなかった**。ただし J-PlatPat / USPTO のデータベース検索そのものは自動照会できず **未確認** が残る。完全一致ではない類似名（DEFOLD、DEFOG）は存在する |
 
 つまり、パッケージ名と主要ドメインについては完全一致の衝突は確認されなかったが、
@@ -16,7 +16,7 @@ Issue #3 の調査記録。確認日は **2026-12-28**。調査・記録のみ�
 
 ## 1. パッケージ名
 
-確認手段: 各レジストリの公開 API を `curl` で照会した。
+確認手段: 各レジストリの公開 API を `curl` で照会した（crates.io は User-Agent ヘッダが無いと 403 を返すため、User-Agent を付けて照会した）。
 
 | レジストリ | 照会先 | 結果（2026-12-28） |
 |---|---|---|
@@ -64,7 +64,7 @@ RDAP で 404 が返ったものも「確認時点で登録レコードが見つ�
   この環境の公開照会（curl / テキスト取得）では検索クエリを実行できなかった。よって **J-PlatPat のデータベースで `DEFOGL` を検索したとは言えない**。
 - **米国（USPTO）**: Trademark Search（`https://tmsearch.uspto.gov/search/search-information`）のページには到達できたが、こちらも JavaScript アプリケーションで、
   API への直接 POST は応答が得られなかった（タイムアウト）。よって **USPTO のデータベースで `DEFOGL` を検索したとは言えない**。
-- WIPO Madrid Monitor が検索に混ざって出てくるのは `DEFOG` 等ではなく他社の無関係な標章（例: Deff Corporation）で、`DEFOGL` 完全一致ではなかったが、
+- WIPO Madrid Monitor が検索に混ざって出てくるのは `DEFOG` 等ではなく他社の無関係な標章（例: Deff Corporation、https://www3.wipo.int/madrid/monitor/en/showData.jsp?ID=ROM.1452053）で、`DEFOGL` 完全一致ではなかったが、
   これは WIPO Global Brand Database を直接検索した結果ではない。
 
 したがって商標については、**公開 Web 検索で確認できた範囲では完全一致は見当たらなかった**、が正確な表現で、
@@ -72,10 +72,10 @@ RDAP で 404 が返ったものも「確認時点で登録レコードが見つ�
 
 ### 類似名（完全一致ではないが、判断材料として記録する）
 
-- **DEFOLD**: ゲームエンジン Defold。公式サイトの Logo & Trademark ページは「The Defold name and logo are registered trademarks of the Defold Foundation」と述べ、
-  二次情報（goerwin の USPTO 紹介ページ）では米国登録番号 5080660（Class 9 等）とされる。
+- **DEFOLD**: ゲームエンジン Defold。公式サイトの Logo & Trademark ページ（https://defold.com/logo-and-trademark/）は「The Defold name and logo are registered trademarks of the Defold Foundation」と述べ、
+  二次情報（goerwin の USPTO 紹介ページ、https://goerwin.com/trademark/86869915-defold）では米国登録番号 5080660（Class 9 等）とされる。
   `DEFOGL` と `DEFOLD` は6文字で `DEFO` を共有し、ソフトウェア分野も近い。綴りは異なるが、類似性の要否判断はこの記録ではしない（専門家の判断事項として残す）。
-- **DEFOG / Defog**: Defog AI（`defog.ai`、自然言語→SQL。PyPI の `defog`）、学術上の DEFOG（遺伝子解析 2002、MRI の DEFOG 法）、DeFog（Fog Computing Benchmarks）など。
+- **DEFOG / Defog**: Defog AI（`defog.ai`、自然言語→SQL。PyPI の `defog` は https://pypi.org/project/defog/）、学術上の DEFOG（遺伝子解析 2002、MRI の DEFOG 法）、DeFog（Fog Computing Benchmarks）など。
   `DEFOGL` は `DEFOG` + `L` で、完全一致ではない。
 
 ## 結論
@@ -85,3 +85,4 @@ RDAP で 404 が返ったものも「確認時点で登録レコードが見つ�
 - **商標**: 公開 Web 検索の範囲では完全一致は見当たらなかったが、J-PlatPat / USPTO のデータベース直接検索は未確認。類似名 DEFOLD（登録商標あり）・DEFOG 系の存在は記録した。
 - 名前をプロジェクト名として使い続けること自体を妨げる完全一致の衝突は、今回確認できた範囲では見つからなかった。
   一方で、商標登録の可否や類似商標との衝突の有無を断定する記録ではない。
+- 未確認分の追跡は #14（J-PlatPat / USPTO のブラウザ直接検索と、`.org` / `.io` / `.jp` / `.co.jp` の RDAP/WHOIS 直接確認）に切り出した。
