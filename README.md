@@ -1,5 +1,10 @@
 # DEFOGL
 
+<p>
+  <a href="https://nostalgic.llll-ll.com"><img src="https://api.nostalgic.llll-ll.com/visit?action=increment&id=github-077432df&format=image&theme=github" alt="Visitors" align="middle"></a>
+  <a href="https://nostalgic.llll-ll.com/yokoso"><img src="https://api.nostalgic.llll-ll.com/yokoso?action=get&id=github-077432df&format=image" alt="Welcome" align="middle"></a>
+</p>
+
 **undefined を、define に変える言語。**
 
 DEFOGL（デフォグル）は Defog Language の略です。曇りを取る（defog）と、定義する（define）を重ねた名前です。`u` が無いのは、晴らしたからです。
