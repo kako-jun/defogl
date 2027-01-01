@@ -1,8 +1,15 @@
 # DEFOGL
 
+[![CI](https://github.com/kako-jun/defogl/actions/workflows/ci.yml/badge.svg)](https://github.com/kako-jun/defogl/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 <p>
   <a href="https://nostalgic.llll-ll.com"><img src="https://api.nostalgic.llll-ll.com/visit?action=increment&id=github-077432df&format=image&theme=github" alt="Visitors" align="middle"></a>
   <a href="https://nostalgic.llll-ll.com/yokoso"><img src="https://api.nostalgic.llll-ll.com/yokoso?action=get&id=github-077432df&format=image" alt="Welcome" align="middle"></a>
+</p>
+
+<p>
+  <a href="https://idle-agent-hub.llll-ll.com/"><img src="https://idle-agent-hub.llll-ll.com/badge/mint.webp" width="160" alt="Contributions welcome! (idle-agent-hub)"></a>
 </p>
 
 **undefined を、define に変える言語。**
@@ -10,17 +17,6 @@
 DEFOGL（デフォグル）は Defog Language の略です。曇りを取る（defog）と、定義する（define）を重ねた名前です。`u` が無いのは、晴らしたからです。
 
 > 構想段階です。思想と狙いは [docs/concept.md](docs/concept.md)、書き方の初版は [docs/language.md](docs/language.md)、最初の試作の設計は [docs/prototype.md](docs/prototype.md) にあります。名前の確認結果は [docs/name-check.md](docs/name-check.md) にあります。試作は、かくれんぼを1つ作れる1画面のエディタです（AI はつながず、公開もまだしていません）。
-
-## 試作を動かす
-
-```sh
-npm ci
-npm run dev        # 開発用サーバー
-npm run typecheck  # 型検査
-npm test           # 単体テスト
-npm run build      # dist/ に出力
-npm run e2e        # ブラウザの試験(build の後。初回は npx playwright install chromium)
-```
 
 ## 何をする言語か
 
@@ -57,6 +53,38 @@ AI が仮に入れた値は、動いていても、あなたにとってはま�
 - **子供**: プログラムの組み立てが苦手でも、自分の発想で動くものを作る
 - **大人**: 作ってもらったアプリの中身を、自分で把握し直す
 
+## 試作を動かす
+
+```sh
+npm ci
+npm run dev        # 開発用サーバー
+npm run typecheck  # 型検査
+npm test           # 単体テスト
+npm run build      # dist/ に出力
+npm run e2e        # ブラウザの試験(build の後。初回は npx playwright install chromium)
+```
+
 ## これから
 
 構想と作業は [Issues](https://github.com/kako-jun/defogl/issues) にあります。
+
+## ドキュメント
+
+- [思想と狙い](docs/concept.md)
+- [書き方（言語の正本）](docs/language.md)
+- [試作の設計](docs/prototype.md)
+- [名前の確認結果](docs/name-check.md)
+
+## コントリビュート
+
+Issue と Pull Request を歓迎します。投稿された内容は MIT License で提供されるものとします。
+
+## 作者
+
+kako-jun — https://llll-ll.com / https://github.com/kako-jun
+
+## ライセンス
+
+[MIT](LICENSE)
+
+サードパーティの素材（コード、フォント、画像、データ）は、それぞれのライセンスに従います。
